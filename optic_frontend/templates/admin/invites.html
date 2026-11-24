@@ -16,6 +16,13 @@
       <input id="invite-expires" type="number" name="expires_in_days" min="1" placeholder="never"
              class="input">
     </div>
+    <div class="w-48">
+      <label class="field-label" for="invite-join">Account</label>
+      <select id="invite-join" name="join" class="select">
+        <option value="" selected>Their own workspace</option>
+        <option value="1">Join my workspace</option>
+      </select>
+    </div>
     <button type="submit"
             class="btn btn-primary btn-lg">
       Create invite code
@@ -54,6 +61,9 @@
           </div>
           {% if invite.email %}
           <p class="mt-1 ss-meta">Reserved for {{ invite.email }}</p>
+          {% endif %}
+          {% if invite.workspace_id %}
+          <p class="mt-1 ss-meta">Teammate invite: joins your workspace and sees its projects</p>
           {% endif %}
           {% if invite.redeemed_by %}
           <p class="mt-1 ss-meta">Redeemed by {{ invite.redeemed_by_email or invite.redeemed_by }} · {{ fmt(invite.redeemed_at) }}</p>
