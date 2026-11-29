@@ -36,7 +36,8 @@ def test_public_pages_have_a_plain_top_bar_and_no_sidebar(jinja_env):
 
 def test_landing_page_has_sign_in_how_it_works_and_the_question(jinja_env):
     html = jinja_env.get_template("landing.html").render(request=_Req("/"))
-    assert html.count('href="/auth/login" class="btn') == 2 and "Sign up" in html and "Log in" in html
+    assert html.count('href="/auth/login" class="mt-') == 2 and "Sign up" in html and "Log in" in html
+    assert "bg-tint-sage" in html and "card-float" in html and "Design your video" in html     # the Plexus hero
     assert 'id="how-it-works"' in html
     steps = ["Describe your video", "The AI plans the shot list", "Review", "Render with narration",
              "Translate, subtitle, clip"]
@@ -49,11 +50,14 @@ def test_landing_page_with_sign_in_off_opens_the_studio_directly(jinja_env):
     html = jinja_env.get_template("landing.html").render(request=_Req("/"), open_access=True)
     assert html.count('href="/projects"') >= 2 and "Open the studio" in html and 'data-next="/projects"' in html
     assert 'href="/auth/login"' not in html and "invite code" not in html and 'id="how-it-works"' in html
+    with_stats = jinja_env.get_template("landing.html").render(request=_Req("/"), stats=[(14, "edits you can ask for")])
+    assert "edits you can ask for" in with_stats and ">14<" in with_stats
 
 
 def test_video_kind_choices_carry_mode_style_and_aspect_the_forms_accept(jinja_env):
     html = jinja_env.get_template("projects.html").render(request=_Req("/projects"), projects=[])
     assert html.count('aria-pressed="false"') == 5 and 'data-next=""' in html
+    assert "bg-tint-sage" in html and html.index("What kind of video are you making?") < html.index('action="/api/ai/generate"')
     for label in ("Product demo", "Explainer", "Cinematic or story", "Social ad", "Tutorial"):
         assert label in html
     assert 'data-kind="ad" data-mode="mixed" data-style="cinematic" data-aspect="9:16"' in html

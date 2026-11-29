@@ -1,36 +1,67 @@
 {% extends "base.html" %}
 {% set public_page = true %}
 {% block title %}Synaps Optic · describe a video, get it made{% endblock %}
-{# The public page at / for signed-out visitors (backend dashboard.index). Context: request only. Sign-in is by
-   magic link and invite code, so "Sign up" goes to the same page as "Log in". #}
-{% block container_class %}mx-auto max-w-wide px-6 md:px-10 py-16{% endblock %}
+{# The public page at / (backend dashboard.index). Laid out like the Synaps Plexus home page, which shares this
+   design system: a tinted hero panel in the product's tint (sage for Optic) holding a floating card with the
+   opening question, then a left-aligned headline with a stat row beside an entry card, then numbered cards.
+   Context: request; open_access (sign-in is off on this deployment, so the studio opens without an account);
+   stats [(number, label)] of real counts from the backend (optional). Sign-in is by magic link and invite code,
+   so "Sign up" goes to the same page as "Log in". #}
+{% block container_class %}mx-auto max-w-wide px-6 md:px-10 pt-6 pb-24{% endblock %}
 {% block content %}
-<section class="mx-auto max-w-3xl text-center">
-  <h1 class="ss-display-lg">Describe a video. Get it planned, rendered and narrated.</h1>
-  <p class="mt-5 ss-body">Synaps Optic turns a sentence into a reviewed shot list, then into a finished video with voice, captions and music. You can also bring your own footage and edit it by describing the change.</p>
-  {# open_access: sign-in is switched off on this deployment, so the studio opens without an account. #}
-  <div class="mt-8 flex flex-wrap justify-center gap-3">
-    {% if open_access %}
-    <a href="/projects" class="btn btn-primary btn-lg">Open the studio</a>
-    <a href="#how-it-works" class="btn btn-secondary btn-lg">How it works</a>
-    {% else %}
-    <a href="/auth/login" class="btn btn-primary btn-lg">Sign up</a>
-    <a href="/auth/login" class="btn btn-secondary btn-lg">Log in</a>
+{% set enter_url = "/projects" if open_access else "/auth/login" %}
+
+<section class="rounded-[20px] bg-tint-sage px-4 py-12 md:py-16">
+  <div class="card-float mx-auto max-w-3xl p-6 md:p-10 text-center">
+    <p class="ss-meta">Design your video</p>
+    {% set next_url = enter_url %}
+    {% set compact = true %}
+    {% include "partials/video_kind.html" %}
+    <p class="mt-6 ss-caption text-fg-3 text-left">Optic plans with a studio model that runs on our own machine and narrates offline. It can make mistakes, so check anything important before you publish.</p>
+  </div>
+</section>
+
+<section class="mt-24 grid gap-14 md:grid-cols-[1.25fr_1fr] md:items-start max-w-container mx-auto">
+  <div>
+    <p class="ss-meta">Synapspaces · The video studio</p>
+    <h1 class="mt-4 ss-display-xl">Describe a video. Get it planned, rendered and narrated</h1>
+    <p class="mt-6 ss-subtitle max-w-xl">Optic turns a sentence into a reviewed shot list, then into a finished video with voice, captions and music. Bring your own footage too, and edit it by describing the change. Nothing renders until you approve the plan.</p>
+    {% if stats %}
+    <dl class="mt-10 pt-6 border-t hairline grid grid-cols-3 gap-6 max-w-xl">
+      {% for number, label in stats %}
+      <div>
+        <dt class="sr-only">{{ label }}</dt>
+        <dd class="text-[32px] leading-none font-medium text-fg-1 tabular-nums">{{ number }}</dd>
+        <dd class="mt-2 ss-meta">{{ label }}</dd>
+      </div>
+      {% endfor %}
+    </dl>
     {% endif %}
   </div>
-  {% if not open_access %}
-  <p class="mt-3 ss-caption text-fg-3">Sign-in is by email link. New accounts need an invite code; without one you join the waitlist.</p>
-  {% endif %}
+
+  <div class="card p-8">
+    {% if open_access %}
+    <h2 class="ss-title-lg">Open the studio</h2>
+    <p class="mt-2 ss-body">No account is needed right now. Your projects open straight away.</p>
+    <a href="/projects" class="mt-6 btn btn-primary btn-lg w-full">Open the studio</a>
+    <a href="#how-it-works" class="mt-3 btn btn-inverse btn-lg w-full">How it works</a>
+    {% else %}
+    <h2 class="ss-title-lg">Log in to your workspace</h2>
+    <p class="mt-2 ss-body">We email you a link. No password.</p>
+    <a href="/auth/login" class="mt-6 btn btn-primary btn-lg w-full">Log in</a>
+    <a href="/auth/login" class="mt-3 btn btn-inverse btn-lg w-full">Sign up</a>
+    <p class="mt-6 pt-5 border-t hairline ss-caption text-fg-3">New accounts need an invite code; without one you join the waitlist.</p>
+    {% endif %}
+    <p class="mt-5 ss-caption"><a href="/pricing" class="underline">Three plans, from $15 a month</a></p>
+  </div>
 </section>
 
-<section class="mt-20">
-  {% set next_url = "/projects" if open_access else "/auth/login" %}
-  {% include "partials/video_kind.html" %}
-</section>
-
-<section class="mt-20" id="how-it-works">
-  <h2 class="ss-h2">How it works</h2>
-  <ol class="mt-8 grid gap-4 md:grid-cols-5">
+<section class="mt-28 max-w-container mx-auto" id="how-it-works">
+  <div class="grid gap-6 md:grid-cols-2 md:items-end">
+    <h2 class="ss-h2">How it works</h2>
+    <p class="ss-subtitle">One rule runs through every step: the studio drafts, and you approve.</p>
+  </div>
+  <ol class="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
     {% for title, body in [
       ('Describe your video', 'Say what it should explain or show, and pick the shape and length.'),
       ('The AI plans the shot list', 'A studio model writes the script and a shot for every line.'),
@@ -38,18 +69,18 @@
       ('Render with narration', 'Shots, voice and music are put together into one video.'),
       ('Translate, subtitle, clip', 'Add captions, translate them, and pull out short clips.'),
     ] %}
-    <li class="card p-5">
-      <span class="chip">{{ loop.index }}</span>
-      <h3 class="mt-3 ss-body-strong">{{ title }}</h3>
-      <p class="mt-1 ss-body-sm">{{ body }}</p>
+    <li class="{{ 'card-ink' if loop.index == 2 else 'card' }} p-6 flex gap-5">
+      <span class="mono text-[11px] {{ 'muted' if loop.index == 2 else 'text-fg-3' }} pt-1.5">{{ '%02d' % loop.index }}</span>
+      <div>
+        <h3 class="ss-title {{ '!text-inherit' if loop.index == 2 else '' }}">{{ title }}</h3>
+        <p class="mt-2 ss-body-sm {{ 'muted' if loop.index == 2 else '' }}">{{ body }}</p>
+      </div>
     </li>
     {% endfor %}
+    <li class="rounded-[16px] bg-tint-sage p-6 flex flex-col justify-between gap-6">
+      <p class="ss-title">Ready when you are.</p>
+      <a href="{{ enter_url }}" class="btn btn-primary self-start">{{ 'Open the studio' if open_access else 'Log in' }}</a>
+    </li>
   </ol>
-</section>
-
-<section class="mt-20 card p-8 text-center">
-  <h2 class="ss-title">Three plans, from $15 a month</h2>
-  <p class="mt-2 ss-body">Start with the editor, or take the whole studio.</p>
-  <a href="/pricing" class="mt-5 btn btn-secondary">See the plans</a>
 </section>
 {% endblock %}

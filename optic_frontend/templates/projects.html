@@ -1,23 +1,22 @@
 {% extends "base.html" %}
 {% block content %}
 
-<!-- The answer sets mode, style and aspect on the two forms below (partials/video_kind.html). -->
-<section class="mx-auto max-w-5xl pt-6 text-left">
+<!-- Hero, laid out like Synaps Plexus: a panel in the product tint holding a floating card with the opening
+     question and the prompt. The answer sets mode, style and aspect on both forms (partials/video_kind.html). -->
+<section class="-mt-8 rounded-[20px] bg-tint-sage px-4 py-10 md:py-14">
+  <div class="card-float mx-auto max-w-3xl p-6 md:p-8 text-center">
+  <p class="ss-meta">Design your video</p>
+  {% set compact = true %}
   {% include "partials/video_kind.html" %}
-</section>
-
-<!-- AI hero -->
-<section class="mx-auto max-w-3xl pt-10 pb-10 text-center">
-  <h1 class="ss-h2">What are you creating today?</h1>
 
   <form method="post" action="/api/ai/generate" enctype="multipart/form-data"
         onsubmit="this.querySelector('button[type=submit]').disabled=true; document.getElementById('ai-overlay').classList.remove('hidden');"
-        class="mt-8 card p-4 text-left">
+        class="mt-8 text-left">
     <textarea name="prompt" rows="3" required
         placeholder="Describe a project, scene, or voiceover you'd like to generate"
-        class="textarea block w-full resize-none text-[15px]"></textarea>
+        class="textarea block w-full resize-none text-[15px] !bg-gray-50"></textarea>
     <div class="mt-3 flex items-center gap-2">
-      <label class="btn btn-inverse btn-sm cursor-pointer">
+      <label class="btn btn-secondary btn-sm cursor-pointer">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/></svg>
         Attach media
         <input type="file" name="media" accept="video/*,audio/*,image/*" class="hidden"
@@ -79,7 +78,11 @@
       </label>
     </div>
   </form>
-  <p class="mt-3 ss-caption text-fg-3">Optic plans your project with a locally hosted model and narrates it offline. It can make mistakes, so verify important information.</p>
+  <p class="mt-4 ss-caption text-fg-3 text-left">Optic plans your project with a locally hosted model and narrates it offline. It can make mistakes, so verify important information.</p>
+  </div>
+</section>
+
+<section class="mx-auto max-w-3xl pt-4 pb-10 text-center">
 
   <!-- Narrated video: prompt -> reviewed shot list -> keyframes -> clips -> final cut (/gen/plans/{id}) -->
   <form method="post" action="/api/gen/plans"

@@ -1,7 +1,8 @@
 {# "What kind of video are you making?" Five choices; the answer is kept in the browser (localStorage
    "optic.kind") so a choice made on the landing page before sign-in is still there on the Projects page, where
    it sets the mode, style and aspect of the two generator forms (any select with a matching name).
-   `next_url`: where a click goes (the landing page sends the visitor to sign-in); empty = stay on the page. #}
+   `next_url`: where a click goes (the landing page sends the visitor on); empty = stay on the page.
+   `compact`: the question as a large heading with the choices as pills (the hero card), instead of five cards. #}
 {% set kinds = [
   ('demo', 'Product demo', 'Show a product working, with narration.', 'mixed', 'photoreal', '16:9'),
   ('explainer', 'Explainer', 'Teach one idea with animation.', 'explainer', 'cartoon', '16:9'),
@@ -10,6 +11,15 @@
   ('tutorial', 'Tutorial', 'Step by step, clear and plain.', 'explainer', '', '16:9'),
 ] %}
 <fieldset class="video-kind" data-next="{{ next_url or '' }}">
+  {% if compact %}
+  <legend class="ss-h2 mx-auto mt-3">What kind of video are you making?</legend>
+  <div class="mt-7 flex flex-wrap justify-center gap-2">
+    {% for slug, label, blurb, mode, style, aspect in kinds %}
+    <button type="button" class="btn btn-secondary btn-sm" aria-pressed="false" title="{{ blurb }} {{ aspect }}"
+            data-kind="{{ slug }}" data-mode="{{ mode }}" data-style="{{ style }}" data-aspect="{{ aspect }}">{{ label }}</button>
+    {% endfor %}
+  </div>
+  {% else %}
   <legend class="ss-title">What kind of video are you making?</legend>
   <div class="mt-4 grid grid-cols-2 md:grid-cols-5 gap-3">
     {% for slug, label, blurb, mode, style, aspect in kinds %}
@@ -21,6 +31,7 @@
     </button>
     {% endfor %}
   </div>
+  {% endif %}
 </fieldset>
 <script>
 (function () {
