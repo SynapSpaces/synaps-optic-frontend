@@ -731,7 +731,8 @@ window.VE = (function () {
     document.querySelectorAll("[data-chat-tab]").forEach(p => p.hidden = (p.dataset.chatTab !== key));
     document.querySelectorAll("[data-chat-tab-btn]").forEach(b => {
       const on = b.dataset.chatTabBtn === key;
-      b.setAttribute("aria-selected", on); b.classList.toggle("bg-white", on); b.classList.toggle("text-fg-1", on);
+      b.setAttribute("aria-selected", on);
+      b.classList.toggle("bg-ink", on); b.classList.toggle("text-fg-inverse", on); b.classList.toggle("text-fg-2", !on);   // as showSub
     });
     if (key === "chat") chatToEnd();
   }
