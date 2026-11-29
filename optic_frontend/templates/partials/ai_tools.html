@@ -82,6 +82,14 @@
                 </button>
                 <span class="ml-2 text-xs text-fg-3">{% if not has_srt %}needs captions{% else %}opens a new storyboard{% endif %}</span>
             </form>
+            {# Help article from a video: what is said becomes a Knowledge draft, written up as numbered steps. #}
+            <form class="mt-2" method="post" action="/api/assets/{{ selected_asset.id }}/article">
+                <button class="btn btn-secondary btn-sm"
+                        {% if not has_srt %}disabled title="Generate captions first"{% endif %}>
+                    Write a help article
+                </button>
+                <span class="ml-2 text-xs text-fg-3">{% if not has_srt %}needs captions{% else %}opens a Knowledge draft{% endif %}</span>
+            </form>
             <form class="mt-2 flex items-center gap-2"
                   hx-post="/api/clips/{{ selected_clip.id }}/desilence"
                   hx-target="#timeline-container" hx-swap="innerHTML">

@@ -127,6 +127,7 @@
       {% if work %}<span class="chip">branch</span>{% endif %}
       {% if pdf and pdf.status == 'done' %}<span class="chip">pdf</span>{% endif %}
       {% if published %}<span class="chip">published</span>{% endif %}
+      <a href="/m/{{ module }}/items/{{ item.id }}/export.md" class="chip hover:underline" title="Download this page as a Markdown file">Download .md</a>
       {% if ab %}<span class="chip">A/B</span>{% endif %}
       {% if item.due_at and today and item.due_at < today and item.status not in ('approved', 'done') %}
       <span class="chip chip-err">due {{ item.due_at }}</span>

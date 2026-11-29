@@ -1,0 +1,51 @@
+{# "What kind of video are you making?" Five choices; the answer is kept in the browser (localStorage
+   "optic.kind") so a choice made on the landing page before sign-in is still there on the Projects page, where
+   it sets the mode, style and aspect of the two generator forms (any select with a matching name).
+   `next_url`: where a click goes (the landing page sends the visitor to sign-in); empty = stay on the page. #}
+{% set kinds = [
+  ('demo', 'Product demo', 'Show a product working, with narration.', 'mixed', 'photoreal', '16:9'),
+  ('explainer', 'Explainer', 'Teach one idea with animation.', 'explainer', 'cartoon', '16:9'),
+  ('story', 'Cinematic or story', 'Generated footage, shot by shot.', 'ai_video', 'cinematic', '16:9'),
+  ('ad', 'Social ad', 'Vertical, short, made for a feed.', 'mixed', 'cinematic', '9:16'),
+  ('tutorial', 'Tutorial', 'Step by step, clear and plain.', 'explainer', '', '16:9'),
+] %}
+<fieldset class="video-kind" data-next="{{ next_url or '' }}">
+  <legend class="ss-title">What kind of video are you making?</legend>
+  <div class="mt-4 grid grid-cols-2 md:grid-cols-5 gap-3">
+    {% for slug, label, blurb, mode, style, aspect in kinds %}
+    <button type="button" class="card p-4 text-left transition hover:bg-gray-100" aria-pressed="false"
+            data-kind="{{ slug }}" data-mode="{{ mode }}" data-style="{{ style }}" data-aspect="{{ aspect }}">
+      <span class="ss-body-strong block">{{ label }}</span>
+      <span class="ss-meta block mt-1">{{ blurb }}</span>
+      <span class="ss-caption text-fg-3 block mt-2">{{ aspect }}</span>
+    </button>
+    {% endfor %}
+  </div>
+</fieldset>
+<script>
+(function () {
+  var box = document.currentScript.previousElementSibling;
+  function apply(btn) {
+    box.querySelectorAll("[data-kind]").forEach(function (b) {
+      var on = b === btn;
+      b.setAttribute("aria-pressed", on); b.classList.toggle("ring-1", on); b.classList.toggle("ring-ink", on);
+    });
+    [["mode", btn.dataset.mode], ["style_preset", btn.dataset.style], ["aspect", btn.dataset.aspect]].forEach(function (pair) {
+      document.querySelectorAll('select[name="' + pair[0] + '"]').forEach(function (sel) {
+        if ([].some.call(sel.options, function (o) { return o.value === pair[1]; })) sel.value = pair[1];
+      });
+    });
+  }
+  box.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-kind]");
+    if (!btn) return;
+    try { localStorage.setItem("optic.kind", btn.dataset.kind); } catch (err) {}
+    apply(btn);
+    if (box.dataset.next) location.href = box.dataset.next;
+  });
+  try {
+    var saved = box.querySelector('[data-kind="' + localStorage.getItem("optic.kind") + '"]');
+    if (saved) apply(saved);
+  } catch (err) {}
+})();
+</script>

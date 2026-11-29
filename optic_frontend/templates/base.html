@@ -250,6 +250,26 @@
                     font: var(--type-body-strong); color: var(--fg-2); transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
         .nav-link:hover { color: var(--fg-1); background: var(--gray-50); }
         .nav-link.active { color: var(--fg-1); background: var(--gray-50); }
+        /* App shell: a 232px left sidebar beside the page. It can be hidden (a top bar with the menu button
+           takes its place); on a phone it is a drawer over the page. */
+        .app-shell { display: flex; min-height: 100vh; }
+        .app-main { flex: 1; min-width: 0; }
+        .sidebar { width: 232px; flex-shrink: 0; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; }
+        .sidebar .nav-link { display: flex; width: 100%; border-radius: var(--radius-input); padding: 0 10px; }
+        .side-heading { margin: 16px 0 6px; padding: 0 10px; font: var(--type-label); color: var(--fg-3); }
+        .sidebar-scrim { display: none; }
+        .app-topbar { display: none; }
+        @media (min-width: 768px) {
+            .nav-collapsed .sidebar { display: none; }
+            .nav-collapsed .app-topbar { display: flex; }
+        }
+        @media (max-width: 767px) {
+            .app-topbar { display: flex; }
+            .sidebar { position: fixed; z-index: 40; left: 0; transform: translateX(-100%); transition: transform var(--duration-fast) var(--ease-standard); }
+            .nav-open .sidebar { transform: none; }
+            .nav-open .sidebar-scrim { display: block; position: fixed; inset: 0; z-index: 35; background: rgba(0,0,0,.4); }
+        }
+        @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
         /* Logo lockup: mark + name, 18px semibold; the product name follows at a word space
            in the secondary gray, no divider. */
         .wordmark { display: inline-flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600;
@@ -313,32 +333,92 @@
 </head>
 <body class="{% block body_class %}min-h-screen app-bg text-fg-1{% endblock %}">
 {% block body %}
+{# A page for signed-out visitors (landing, sign-in, the plans page without a session) sets
+   `public_page = true` at its top: it gets a plain top bar instead of the app's sidebar. #}
+{% if public_page %}
     <header class="sticky top-0 z-30 panel border-b hairline">
-        <nav class="mx-auto {% block nav_container %}max-w-wide{% endblock %} px-6 md:px-10 h-nav flex items-center justify-between">
-            {{ brand.wordmark() }}
+        <nav class="mx-auto max-w-wide px-6 md:px-10 h-nav flex items-center justify-between">
+            {{ brand.wordmark(href="/") }}
             <ul class="flex items-center gap-1">
-                <li><a href="/projects" class="nav-link {% if request.url.path.startswith('/projects') %}active{% endif %}">Projects</a></li>
-                {# Platform modules (backend platform_routes.py): `modules_nav` is a Jinja global there; the
-                   `or []` keeps every page rendering where it is not set (tests, other hosts). #}
-                {% for slug, label in (modules_nav or []) %}
-                <li><a href="/m/{{ slug }}" class="nav-link {% if request.url.path.startswith('/m/' ~ slug) %}active{% endif %}">{{ label }}</a></li>
-                {% endfor %}
-                <li><a href="/inbox" class="nav-link {% if request.url.path.startswith('/inbox') %}active{% endif %}">Inbox</a></li>
-                <li><a href="/approvals" class="nav-link {% if request.url.path.startswith('/approvals') %}active{% endif %}">Approvals</a></li>
-                <li><a href="/brief" class="nav-link {% if request.url.path.startswith('/brief') %}active{% endif %}">Brief</a></li>
-                <li><a href="/runs" class="nav-link {% if request.url.path.startswith('/runs') %}active{% endif %}">Runs</a></li>
-                <li><a href="/recast" class="nav-link {% if request.url.path.startswith('/recast') %}active{% endif %}">Recast</a></li>
                 <li><a href="/pricing" class="nav-link {% if request.url.path.startswith('/pricing') %}active{% endif %}">Plans</a></li>
-                {% if is_owner %}
-                <li><a href="/admin/invites" class="nav-link {% if request.url.path.startswith('/admin') %}active{% endif %}">Invites</a></li>
-                {% endif %}
+                <li><a href="/auth/login" class="nav-link {% if request.url.path.startswith('/auth') %}active{% endif %}">Log in</a></li>
                 <li class="ml-1">{{ brand.theme_toggle() }}</li>
             </ul>
         </nav>
     </header>
-    <main class="{% block container_class %}mx-auto max-w-container px-6 md:px-10 py-16{% endblock %}">
-        {% block content %}{% endblock %}
+    <main class="{{ self.container_class() }}">
+        {{ self.content() }}
     </main>
+{% else %}
+{% macro side_link(href, label, prefix=None) -%}
+<li><a href="{{ href }}" class="nav-link {% if request.url.path.startswith(prefix or href) %}active{% endif %}">{{ label }}</a></li>
+{%- endmacro %}
+<div class="app-shell">
+    <aside id="app-sidebar" class="sidebar panel border-r hairline" aria-label="Main navigation">
+        <div class="h-nav shrink-0 flex items-center justify-between gap-2 px-4">
+            {{ brand.wordmark() }}
+            <button type="button" class="icon-btn" onclick="opticNav.toggle()" title="Hide the sidebar" aria-label="Hide the sidebar" aria-controls="app-sidebar">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+        </div>
+        <nav class="flex-1 overflow-y-auto px-2 pb-4">
+            <p class="side-heading">Workspace</p>
+            <ul class="space-y-0.5">
+                {{ side_link("/projects", "Projects") }}
+                {{ side_link("/inbox", "Inbox") }}
+                {{ side_link("/approvals", "Approvals") }}
+                {{ side_link("/brief", "Brief") }}
+                {{ side_link("/runs", "Runs") }}
+                {{ side_link("/recast", "Recast") }}
+            </ul>
+            {# Platform modules (backend platform_routes.py): `modules_nav` is a Jinja global there; the
+               `or []` keeps every page rendering where it is not set (tests, other hosts). #}
+            {% if modules_nav %}
+            <p class="side-heading">Departments</p>
+            <ul class="space-y-0.5">
+                {% for slug, label in (modules_nav or []) %}
+                {{ side_link("/m/" ~ slug, label) }}
+                {% endfor %}
+            </ul>
+            {% endif %}
+            <p class="side-heading">Account</p>
+            <ul class="space-y-0.5">
+                {{ side_link("/pricing", "Plans") }}
+                {% if is_owner %}
+                {{ side_link("/admin/invites", "Invites", "/admin") }}
+                {% endif %}
+            </ul>
+        </nav>
+        <div class="shrink-0 px-3 py-3 border-t hairline">{{ brand.theme_toggle() }}</div>
+    </aside>
+    <div class="sidebar-scrim" onclick="opticNav.close()" aria-hidden="true"></div>
+    <div class="app-main">
+        <header class="app-topbar sticky top-0 z-20 panel border-b hairline h-nav items-center gap-3 px-4">
+            <button type="button" class="icon-btn" onclick="opticNav.toggle()" title="Show the menu" aria-label="Show the menu" aria-controls="app-sidebar">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+            </button>
+            {{ brand.wordmark() }}
+        </header>
+        <main class="{% block container_class %}mx-auto max-w-container px-6 md:px-10 py-16{% endblock %}">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+<script>
+    // Sidebar: hidden or shown on a wide screen (remembered), a drawer over the page on a phone.
+    window.opticNav = {
+        toggle: function () {
+            var root = document.documentElement;
+            if (window.matchMedia("(max-width: 767px)").matches) { root.classList.toggle("nav-open"); return; }
+            var on = root.classList.toggle("nav-collapsed");
+            try { localStorage.setItem("optic.nav", on ? "collapsed" : "open"); } catch (e) {}
+        },
+        close: function () { document.documentElement.classList.remove("nav-open"); }
+    };
+    try { if (localStorage.getItem("optic.nav") === "collapsed") document.documentElement.classList.add("nav-collapsed"); } catch (e) {}
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") opticNav.close(); });
+</script>
+{% endif %}
 {% endblock %}
 </body>
 </html>

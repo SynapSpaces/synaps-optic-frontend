@@ -2309,8 +2309,10 @@ def test_nav_has_the_brief_link_after_approvals_and_runs_after_brief(jinja_env):
     assert '<a href="/runs" class="nav-link ">Runs</a>' in html
     assert '<a href="/m/knowledge" class="nav-link ">Knowledge</a>' in html
     assert '<a href="/inbox" class="nav-link ">Inbox</a>' in html
-    assert (html.index('href="/m/knowledge"') < html.index('href="/inbox"') < html.index('href="/approvals"')
-            < html.index('href="/brief"') < html.index('href="/runs"') < html.index('href="/recast"'))
+    # the sidebar lists Workspace first, then the departments (2026-11-29)
+    assert (html.index('href="/inbox"') < html.index('href="/approvals"')
+            < html.index('href="/brief"') < html.index('href="/runs"') < html.index('href="/recast"')
+            < html.index('href="/m/knowledge"'))
     # module pages still render, with Brief and Runs present but idle and the module active
     html = jinja_env.get_template("platform/module.html").render(**_module_ctx())
     assert '<a href="/brief" class="nav-link ">Brief</a>' in html and '<a href="/runs" class="nav-link ">Runs</a>' in html

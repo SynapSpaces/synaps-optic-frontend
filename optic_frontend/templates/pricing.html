@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set public_page = not current_plan %}
 {% block title %}Plans · Synaps Optic{% endblock %}
 {# The three plans (backend tiers.py). Context: plans [{slug, label, price, storage_gb, tagline, adds [feature
    labels this plan adds to the one below], count (features included), checkout_url}], total (all features),

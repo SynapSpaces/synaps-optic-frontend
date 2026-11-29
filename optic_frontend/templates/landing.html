@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% set public_page = true %}
+{% block title %}Synaps Optic · describe a video, get it made{% endblock %}
+{# The public page at / for signed-out visitors (backend dashboard.index). Context: request only. Sign-in is by
+   magic link and invite code, so "Sign up" goes to the same page as "Log in". #}
+{% block container_class %}mx-auto max-w-wide px-6 md:px-10 py-16{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-3xl text-center">
+  <h1 class="ss-display-lg">Describe a video. Get it planned, rendered and narrated.</h1>
+  <p class="mt-5 ss-body">Synaps Optic turns a sentence into a reviewed shot list, then into a finished video with voice, captions and music. You can also bring your own footage and edit it by describing the change.</p>
+  <div class="mt-8 flex flex-wrap justify-center gap-3">
+    <a href="/auth/login" class="btn btn-primary btn-lg">Sign up</a>
+    <a href="/auth/login" class="btn btn-secondary btn-lg">Log in</a>
+  </div>
+  <p class="mt-3 ss-caption text-fg-3">Sign-in is by email link. New accounts need an invite code; without one you join the waitlist.</p>
+</section>
+
+<section class="mt-20">
+  {% set next_url = "/auth/login" %}
+  {% include "partials/video_kind.html" %}
+</section>
+
+<section class="mt-20" id="how-it-works">
+  <h2 class="ss-h2">How it works</h2>
+  <ol class="mt-8 grid gap-4 md:grid-cols-5">
+    {% for title, body in [
+      ('Describe your video', 'Say what it should explain or show, and pick the shape and length.'),
+      ('The AI plans the shot list', 'A studio model writes the script and a shot for every line.'),
+      ('Review', 'Change a line, a camera move or a still before anything renders.'),
+      ('Render with narration', 'Shots, voice and music are put together into one video.'),
+      ('Translate, subtitle, clip', 'Add captions, translate them, and pull out short clips.'),
+    ] %}
+    <li class="card p-5">
+      <span class="chip">{{ loop.index }}</span>
+      <h3 class="mt-3 ss-body-strong">{{ title }}</h3>
+      <p class="mt-1 ss-body-sm">{{ body }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section class="mt-20 card p-8 text-center">
+  <h2 class="ss-title">Three plans, from $15 a month</h2>
+  <p class="mt-2 ss-body">Start with the editor, or take the whole studio.</p>
+  <a href="/pricing" class="mt-5 btn btn-secondary">See the plans</a>
+</section>
+{% endblock %}
