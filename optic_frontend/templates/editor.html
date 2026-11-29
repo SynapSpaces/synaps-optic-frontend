@@ -714,7 +714,45 @@ window.VE = (function () {
   }
 
   if (document.readyState !== "loading") init(); else document.addEventListener("DOMContentLoaded", init);
-  return { show, toggleInspector, togglePlay, seekStart, seekEnd, fullscreen };
+  // ---- screen recorder: first click picks a screen and records, second click (or the browser's own
+  // "Stop sharing") stops and uploads through the asset library's upload form. Elements are looked up by id
+  // each time because #asset-library is swapped by htmx while a recording runs.
+  let recorder = null;
+  function recordLabel(text) { const b = document.getElementById("record-btn"); if (b) b.textContent = text; }
+  async function record() {
+    if (recorder) { recorder.stop(); return; }
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia && window.MediaRecorder)) {
+      recordLabel("Screen recording is not supported in this browser"); return;
+    }
+    let stream;
+    try { stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true }); }
+    catch (e) { return; }                                  // the picker was cancelled
+    const chunks = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+    recorder.onstop = () => {
+      const type = recorder.mimeType || "video/webm";
+      stream.getTracks().forEach(t => t.stop());
+      recorder = null;
+      recordLabel("Record screen");
+      const input = document.querySelector("#asset-library input[type=file][name=video]");
+      if (!input || !chunks.length) return;
+      const ext = type.includes("mp4") ? "mp4" : "webm";   // Safari records mp4
+      const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, "-");
+      const dt = new DataTransfer();
+      dt.items.add(new File(chunks, "screen-" + stamp + "." + ext, { type: type.split(";")[0] }));
+      input.files = dt.files;
+      show("media");
+      input.form.requestSubmit();
+    };
+    stream.getVideoTracks()[0].addEventListener("ended", () => { if (recorder) recorder.stop(); });
+    recorder.start();
+    recordLabel("Stop recording");
+  }
+  // the library partial re-renders with the default label; put "Stop recording" back while one runs
+  document.addEventListener("htmx:afterSwap", () => { if (recorder) recordLabel("Stop recording"); });
+
+  return { show, toggleInspector, togglePlay, seekStart, seekEnd, fullscreen, record };
 })();
 </script>
 {% endblock %}

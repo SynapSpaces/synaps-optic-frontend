@@ -40,5 +40,23 @@
     });
     box.addEventListener("close", function () { img.removeAttribute("src"); });
   })();
+  // Camera controls on the shot cards (partials/gen_plan.html, [data-plan-edit]): a change is written into the
+  // JSON editor's textarea and the Save bar appears; saving posts the same form the JSON editor uses.
+  document.addEventListener("change", function (e) {
+    var el = e.target.closest("[data-plan-edit]"), form = document.getElementById("plan-edit-form");
+    if (!el || !form) return;
+    var area = form.elements.plan_json, doc;
+    try { doc = JSON.parse(area.value); } catch (err) { return; }   // the owner is mid-edit in the JSON box
+    if (el.dataset.look) {
+      if (el.value.trim()) doc.look_bible[el.dataset.look] = el.value.trim();
+      else delete doc.look_bible[el.dataset.look];
+    } else {
+      var shot = (doc.shots || []).find(function (s) { return s.id === el.dataset.shot; });
+      if (!shot || !shot[el.dataset.block]) return;
+      shot[el.dataset.block][el.dataset.field] = el.value;
+    }
+    area.value = JSON.stringify(doc, null, 2);
+    document.getElementById("plan-edit-save").hidden = false;
+  });
 </script>
 {% endblock %}

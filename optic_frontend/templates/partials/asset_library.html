@@ -16,6 +16,8 @@
                        file:cursor-pointer cursor-pointer hover:file:bg-gray-600 transition"
                 onchange="this.form.requestSubmit()">
         </label>
+        {# Screen recorder: VE.record (editor.html) captures the screen and submits the file through this form. #}
+        <button type="button" id="record-btn" onclick="VE.record()" class="btn btn-secondary btn-sm w-full mt-2">Record screen</button>
         <p id="asset-upload-spinner" class="mt-2 chip chip-warn htmx-indicator">Uploading and probing…</p>
     </form>
 

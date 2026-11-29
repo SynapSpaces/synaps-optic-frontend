@@ -30,6 +30,21 @@
 {{ confirm('/api/gen/shots/' ~ row.id ~ '/reroll', 'Re-roll', 'Re-roll this shot?', 'Yes, re-roll') }}
 {%- endmacro %}
 
+{# Camera controls on a shot card while the plan is a draft. The values are the backend's shot_list.schema.json
+   enums. A change is written into the JSON editor's textarea by the script in gen/plan.html and saved with the
+   same form (one new plan version for all changes), so there is no second edit route. #}
+{% set camera_moves = ('static', 'push_in', 'pull_out', 'pan_left', 'pan_right', 'tilt_up', 'tilt_down', 'orbit', 'dolly', 'handheld') %}
+{% set motion_levels = ('low', 'medium', 'high') %}
+{% set still_moves = ('none', 'in', 'out', 'left', 'right', 'up', 'down') %}
+{% macro shot_select(shot_id, block, field, options, current) -%}
+<label class="flex items-center gap-1">{{ field }}
+  <select class="select select-sm" data-plan-edit data-shot="{{ shot_id }}" data-block="{{ block }}" data-field="{{ field }}">
+    {% if current not in options %}<option selected>{{ current }}</option>{% endif %}
+    {% for o in options %}<option value="{{ o }}" {% if o == current %}selected{% endif %}>{{ o|replace('_', ' ') }}</option>{% endfor %}
+  </select>
+</label>
+{%- endmacro %}
+
 {% macro clip_view(clip) -%}
 <div class="grid gap-1">
   {% if clip.url %}
@@ -172,10 +187,25 @@
           <div class="ss-meta">template <span class="ss-numeral">{{ s.animation.template }}</span> · {{ s.animation.params|tojson }}</div>
           {% elif s.kind == 'ai_video' %}
           <div class="ss-meta">{{ s.ai_video.prompt }}</div>
+          {% if can_review %}
+          <div class="flex flex-wrap items-center gap-2 ss-meta">
+            {{ shot_select(s.id, 'ai_video', 'camera', camera_moves, s.ai_video.camera or 'static') }}
+            {{ shot_select(s.id, 'ai_video', 'motion', motion_levels, s.ai_video.motion or 'low') }}
+            {% if s.ai_video.negative %}<span>negative: {{ s.ai_video.negative }}</span>{% endif %}
+          </div>
+          {% else %}
           <div class="ss-meta">camera {{ s.ai_video.camera or 'static' }} · motion {{ s.ai_video.motion or 'low' }}{% if s.ai_video.negative %} · negative: {{ s.ai_video.negative }}{% endif %}</div>
+          {% endif %}
           {% else %}
           <div class="ss-meta">{{ s.still.prompt }}</div>
+          {% if can_review %}
+          <div class="flex flex-wrap items-center gap-2 ss-meta">
+            {{ shot_select(s.id, 'still', 'move', still_moves, s.still.move or 'none') }}
+            {% if s.still.negative %}<span>negative: {{ s.still.negative }}</span>{% endif %}
+          </div>
+          {% else %}
           <div class="ss-meta">move {{ s.still.move or 'none' }}{% if s.still.negative %} · negative: {{ s.still.negative }}{% endif %}</div>
+          {% endif %}
           {% endif %}
 
           {% if row and row.error and stage not in ('planning', 'plan_review') %}
@@ -232,9 +262,13 @@
       </div>
 
       {% if can_review %}
+      <div id="plan-edit-save" class="card p-4 flex flex-wrap items-center justify-between gap-3" hidden>
+        <p class="ss-body-sm">Camera changes are not saved yet.</p>
+        <button type="submit" form="plan-edit-form" class="btn btn-primary btn-sm">Save as version {{ plan.version + 1 }}</button>
+      </div>
       <details class="card p-4">
         <summary class="ss-body-strong cursor-pointer">Edit the shot list (JSON)</summary>
-        <form method="post" action="/api/gen/plans/{{ plan.id }}/edit" class="grid gap-2 mt-3">
+        <form id="plan-edit-form" method="post" action="/api/gen/plans/{{ plan.id }}/edit" class="grid gap-2 mt-3">
           <textarea name="plan_json" rows="24" class="input font-mono text-xs" spellcheck="false">{{ plan_json_text }}</textarea>
           <div class="flex items-center justify-between gap-3">
             <p class="ss-body-sm">Saved as version {{ plan.version + 1 }}; this version stays as the model's original.</p>
@@ -252,7 +286,11 @@
         <p class="ss-body-sm">{{ doc.look_bible.style }}</p>
         {% if doc.look_bible.character %}<p class="ss-body-sm"><span class="ss-meta">character</span> {{ doc.look_bible.character }}</p>{% endif %}
         {% if doc.look_bible.lighting %}<p class="ss-body-sm"><span class="ss-meta">light</span> {{ doc.look_bible.lighting }}</p>{% endif %}
-        {% if doc.look_bible.lens %}<p class="ss-body-sm"><span class="ss-meta">lens</span> {{ doc.look_bible.lens }}</p>{% endif %}
+        {% if can_review %}
+        <label class="grid gap-1"><span class="ss-meta">lens</span>
+          <input class="input text-xs" maxlength="120" data-plan-edit data-look="lens" value="{{ doc.look_bible.lens or '' }}" placeholder="e.g. 35mm, shallow depth of field">
+        </label>
+        {% elif doc.look_bible.lens %}<p class="ss-body-sm"><span class="ss-meta">lens</span> {{ doc.look_bible.lens }}</p>{% endif %}
         {% if doc.look_bible.palette %}
         <div class="flex gap-1">{% for c in doc.look_bible.palette %}<span class="h-5 w-8 rounded-input ring-inset ring-ink" style="background:{{ c }}" title="{{ c }}"></span>{% endfor %}</div>
         {% endif %}

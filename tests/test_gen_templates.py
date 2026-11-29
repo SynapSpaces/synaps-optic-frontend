@@ -292,3 +292,30 @@ def test_projects_page_has_narrated_video_form(jinja_env):
     assert 'value="on" checked' in form and 'min="5" max="180"' in form and 'value="draft"' in form
     assert "you review it before anything renders" in html
     assert 'action="/api/ai/generate"' in html  # the existing hero form stays
+
+
+def test_draft_plan_has_camera_controls_bound_to_the_edit_form(render):
+    """Shot-card camera/motion/move selects and the lens field exist only while the plan can be reviewed; the
+    script in gen/plan.html writes them into #plan-edit-form's JSON, which is the one edit route."""
+    shots = [{"spec": s, "row": _row(s["id"], "pending")} for s in SHOT_SPECS]
+    html = render(_ctx("plan_review", shots, plan=_plan("plan_review", status="draft"), can_review=True))
+    assert 'data-shot="s01" data-block="ai_video" data-field="camera"' in html
+    assert 'data-shot="s01" data-block="ai_video" data-field="motion"' in html
+    assert 'data-shot="s02" data-block="still" data-field="move"' in html
+    assert '<option value="push_in" >push in</option>' in html and '<option value="low" selected>' in html
+    assert "<option selected>slow pan</option>" in html          # a value outside the enum is kept, not replaced
+    assert 'data-plan-edit data-look="lens"' in html
+    assert 'id="plan-edit-form" method="post" action="/api/gen/plans/plan1/edit"' in html
+    assert 'id="plan-edit-save"' in html and 'form="plan-edit-form"' in html
+
+    locked = render(_ctx("keyframe_review", shots))
+    assert "data-plan-edit" not in locked and "camera slow pan · motion low" in locked
+
+
+def test_screen_recorder_button_and_handler():
+    from optic_frontend import TEMPLATES_DIR
+    library = (TEMPLATES_DIR / "partials" / "asset_library.html").read_text(encoding="utf-8")
+    editor = (TEMPLATES_DIR / "editor.html").read_text(encoding="utf-8")
+    assert 'id="record-btn" onclick="VE.record()"' in library
+    assert "getDisplayMedia" in editor and "fullscreen, record }" in editor
+    assert 'input[type=file][name=video]' in editor              # uploads through the library's own form
