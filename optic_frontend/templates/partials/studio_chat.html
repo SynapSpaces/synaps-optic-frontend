@@ -1,0 +1,64 @@
+{# Studio Chat: edit the timeline by saying what you want (backend edit_chat_routes.py).
+   Context: project, chat_turns (oldest first; each has prompt, status queued|running|done|failed|undone,
+   steps [{label, ok, detail}], reply, error), chat_running (the active turn or none), chat_undo_id (the one
+   turn that can be undone), agent_online. Polls every 3 s while a turn is active; the poll passes the turn's id
+   and the backend answers HX-Refresh when it has ended, so the whole editor reloads with the edit applied. #}
+<div id="studio-chat" class="flex flex-col h-full min-h-0"
+     {% if chat_running %}hx-get="/partials/projects/{{ project.id }}/chat?running={{ chat_running.id }}" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+  <div class="h-12 shrink-0 flex items-center justify-between gap-2 px-4 border-b hairline">
+    <h2 class="text-sm font-medium text-fg-1">Studio Chat</h2>
+    {% if not agent_online %}<span class="chip chip-warn" title="Requests wait in the queue until the studio machine is back">studio offline</span>{% endif %}
+  </div>
+
+  <div id="studio-chat-log" class="flex-1 overflow-y-auto p-3 space-y-2">
+    {% if not chat_turns %}
+    <div class="ss-meta space-y-2">
+      <p>Say the edit you want. For example:</p>
+      <p>“Cut the pauses and add captions.”</p>
+      <p>“Put something lofi under my voice.”</p>
+      <p>“Zoom in when I say ‘this is the one’.”</p>
+    </div>
+    {% endif %}
+    {% for t in chat_turns %}
+    <div class="ml-8 rounded-widget panel-2 px-3 py-2 text-sm text-fg-1">{{ t.prompt }}</div>
+    {% for s in t.steps or [] %}
+    <div class="flex items-baseline gap-2 rounded-input border hairline px-3 py-1.5 text-xs">
+      <span class="{{ 'text-fg-1' if s.ok else 'text-fg-2' }}" aria-hidden="true">{{ '✓' if s.ok else '✕' }}</span>
+      <span class="font-medium text-fg-1">{{ s.label }}</span>
+      <span class="ml-auto text-right text-fg-2">{{ s.detail }}</span>
+    </div>
+    {% endfor %}
+    {% if t.status in ('queued', 'running') %}
+    <span class="chip chip-info"><span class="dot dot-info pulse-dot"></span>
+      {% if t.status == 'running' %}Working on it…{% elif agent_online %}Queued…{% else %}Queued until the studio is back online{% endif %}</span>
+    {% elif t.status == 'failed' %}
+    <div class="rounded-input status-err px-3 py-2 text-xs">{{ t.error or 'This edit failed.' }}</div>
+    {% else %}
+    {% if t.reply %}<p class="text-sm text-fg-1">{{ t.reply }}</p>{% endif %}
+    {% if t.status == 'undone' %}<p class="ss-meta">Undone.</p>{% endif %}
+    {% if t.id == chat_undo_id %}
+    <details class="confirm">
+      <summary class="btn btn-ghost btn-sm" role="button">Undo this edit</summary>
+      <form hx-post="/api/chat/turns/{{ t.id }}/undo" hx-swap="none" class="confirm-box card-float !static mt-2">
+        <p class="ss-body-sm">Put the timeline back to how it was before this edit? Changes made by hand since then are lost too.</p>
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('details').removeAttribute('open')">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Undo</button>
+        </div>
+      </form>
+    </details>
+    {% endif %}
+    {% endif %}
+    {% endfor %}
+  </div>
+
+  <form hx-post="/api/projects/{{ project.id }}/chat" hx-target="#studio-chat" hx-swap="outerHTML"
+        class="shrink-0 p-3 border-t hairline grid gap-2">
+    <label class="sr-only" for="studio-chat-prompt">Describe the edit you want</label>
+    <textarea id="studio-chat-prompt" name="prompt" rows="2" required maxlength="600" class="textarea text-sm"
+              placeholder="{{ 'Working on the last request…' if chat_running else 'Describe the edit you want…' }}"
+              {% if chat_running %}disabled{% endif %}
+              onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); this.form.requestSubmit(); }"></textarea>
+    <button type="submit" class="btn btn-primary btn-sm justify-self-end" {% if chat_running %}disabled{% endif %}>Send</button>
+  </form>
+</div>

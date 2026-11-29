@@ -459,6 +459,11 @@
       </div>
 
     </section>
+
+    <!-- ---------- STUDIO CHAT (edit by prompt) ---------- -->
+    <aside class="w-[320px] shrink-0 panel border-l hairline min-h-0">
+      {% include "partials/studio_chat.html" %}
+    </aside>
   </div>
 </div>
 
@@ -711,7 +716,12 @@ window.VE = (function () {
     wireTimelineDrag();
     wireKeys();
     wireCanvas();
+    chatToEnd();
   }
+
+  // Studio Chat reads bottom-up like any chat: keep the newest turn in view after each render of the panel.
+  function chatToEnd() { const log = document.getElementById("studio-chat-log"); if (log) log.scrollTop = log.scrollHeight; }
+  document.addEventListener("htmx:afterSwap", e => { if (e.target && e.target.id === "studio-chat") chatToEnd(); });
 
   if (document.readyState !== "loading") init(); else document.addEventListener("DOMContentLoaded", init);
   // ---- screen recorder: first click picks a screen and records, second click (or the browser's own
