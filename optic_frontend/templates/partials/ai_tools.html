@@ -73,6 +73,15 @@
                 </button>
                 <span class="ml-2 text-xs text-fg-3">{% if not has_srt %}needs captions{% else %}one clip per sentence{% endif %}</span>
             </form>
+            {# Script from a recording: the planner gets what is said in this upload and builds a new video from it. #}
+            <form class="mt-2" method="post" action="/api/gen/plans">
+                <input type="hidden" name="asset_id" value="{{ selected_asset.id }}">
+                <button class="btn btn-secondary btn-sm"
+                        {% if not has_srt %}disabled title="Generate captions first"{% endif %}>
+                    Make a video from this script
+                </button>
+                <span class="ml-2 text-xs text-fg-3">{% if not has_srt %}needs captions{% else %}opens a new storyboard{% endif %}</span>
+            </form>
             <form class="mt-2 flex items-center gap-2"
                   hx-post="/api/clips/{{ selected_clip.id }}/desilence"
                   hx-target="#timeline-container" hx-swap="innerHTML">

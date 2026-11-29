@@ -17,7 +17,11 @@
                 onchange="this.form.requestSubmit()">
         </label>
         {# Screen recorder: VE.record (editor.html) captures the screen and submits the file through this form. #}
+        {% if plan_has is defined and 'recorder' not in plan_has %}
+        <a href="/pricing?need=recorder" class="btn btn-secondary btn-sm w-full mt-2" title="The screen recorder is part of the Pro plan">Record screen · Pro</a>
+        {% else %}
         <button type="button" id="record-btn" onclick="VE.record()" class="btn btn-secondary btn-sm w-full mt-2">Record screen</button>
+        {% endif %}
         <p id="asset-upload-spinner" class="mt-2 chip chip-warn htmx-indicator">Uploading and probing…</p>
     </form>
 

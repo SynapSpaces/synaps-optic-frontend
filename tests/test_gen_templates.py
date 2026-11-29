@@ -317,5 +317,5 @@ def test_screen_recorder_button_and_handler():
     library = (TEMPLATES_DIR / "partials" / "asset_library.html").read_text(encoding="utf-8")
     editor = (TEMPLATES_DIR / "editor.html").read_text(encoding="utf-8")
     assert 'id="record-btn" onclick="VE.record()"' in library
-    assert "getDisplayMedia" in editor and "fullscreen, record }" in editor
+    assert "getDisplayMedia" in editor and "fullscreen, record, chatTab }" in editor
     assert 'input[type=file][name=video]' in editor              # uploads through the library's own form

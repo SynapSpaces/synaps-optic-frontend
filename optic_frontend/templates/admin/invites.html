@@ -83,5 +83,27 @@
     </div>
     {% endif %}
   </div>
+
+  {# Plans (backend tiers.py): the owner puts a workspace on a plan here, after payment or as a gift. #}
+  {% if workspaces %}
+  <h2 class="mt-12 ss-title">Workspaces and plans</h2>
+  <p class="mt-2 ss-body-sm">A new workspace starts on Basic. Changing the plan takes effect on their next click. <a href="/pricing" class="underline">See what each plan includes</a>.</p>
+  <div class="mt-4 rule">
+    {% for w in workspaces %}
+    <form method="post" action="/admin/workspaces/{{ w.id }}/plan" class="flex items-center gap-3 py-3 border-b hairline">
+      <div class="min-w-0 flex-1">
+        <span class="text-sm text-fg-1">{{ w.name }}</span>
+        {% if w.is_owner %}<span class="chip ml-1">yours</span>{% endif %}
+        <p class="mono text-[11px] text-fg-3">{{ fmt(w.created_at) }}</p>
+      </div>
+      <label class="sr-only" for="plan-{{ w.id }}">Plan for {{ w.name }}</label>
+      <select id="plan-{{ w.id }}" name="plan" class="select w-32">
+        {% for p in plans %}<option value="{{ p }}" {% if p == w.plan %}selected{% endif %}>{{ plan_labels[p] }}</option>{% endfor %}
+      </select>
+      <button type="submit" class="btn btn-secondary btn-sm">Save</button>
+    </form>
+    {% endfor %}
+  </div>
+  {% endif %}
 </section>
 {% endblock %}

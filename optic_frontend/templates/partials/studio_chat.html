@@ -2,14 +2,31 @@
    Context: project, chat_turns (oldest first; each has prompt, status queued|running|done|failed|undone,
    steps [{label, ok, detail}], reply, error), chat_running (the active turn or none), chat_undo_id (the one
    turn that can be undone), agent_online. Polls every 3 s while a turn is active; the poll passes the turn's id
-   and the backend answers HX-Refresh when it has ended, so the whole editor reloads with the edit applied. #}
+   and the backend answers HX-Refresh when it has ended, so the whole editor reloads with the edit applied.
+   Transcript tab: transcript_lines [{t, text, asset_id, start}] with fmt_time; Cut removes that sentence. Its
+   Translate and Short clips forms send a fixed sentence through the chat (edit_chat.shortcut on the backend).
+   plan_has (set of feature slugs, editor page only): without studio_chat the panel is a link to /pricing. #}
+{% if plan_has is defined and 'studio_chat' not in plan_has %}
+<div id="studio-chat" class="flex flex-col h-full min-h-0">
+  <div class="h-12 shrink-0 flex items-center px-4 border-b hairline"><h2 class="text-sm font-medium text-fg-1">Studio Chat</h2></div>
+  <div class="p-4 space-y-3">
+    <p class="ss-body-sm">Describe an edit and the studio makes it: cut the pauses, add captions, translate them, pull out short clips.</p>
+    <p class="ss-meta">Studio Chat is part of the Pro plan.</p>
+    <a href="/pricing?need=studio_chat" class="btn btn-primary btn-sm">See plans</a>
+  </div>
+</div>
+{% else %}
 <div id="studio-chat" class="flex flex-col h-full min-h-0"
      {% if chat_running %}hx-get="/partials/projects/{{ project.id }}/chat?running={{ chat_running.id }}" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
   <div class="h-12 shrink-0 flex items-center justify-between gap-2 px-4 border-b hairline">
-    <h2 class="text-sm font-medium text-fg-1">Studio Chat</h2>
+    <div class="flex items-center gap-0.5 rounded-pill panel-2 p-0.5 text-xs" role="tablist">
+      <button type="button" role="tab" data-chat-tab-btn="chat" onclick="VE.chatTab('chat')" class="px-3 py-1 rounded-pill">Studio Chat</button>
+      <button type="button" role="tab" data-chat-tab-btn="transcript" onclick="VE.chatTab('transcript')" class="px-3 py-1 rounded-pill">Transcript</button>
+    </div>
     {% if not agent_online %}<span class="chip chip-warn" title="Requests wait in the queue until the studio machine is back">studio offline</span>{% endif %}
   </div>
 
+  <div data-chat-tab="chat" class="flex-1 min-h-0 flex flex-col">
   <div id="studio-chat-log" class="flex-1 overflow-y-auto p-3 space-y-2">
     {% if not chat_turns %}
     <div class="ss-meta space-y-2">
@@ -61,4 +78,49 @@
               onkeydown="if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); this.form.requestSubmit(); }"></textarea>
     <button type="submit" class="btn btn-primary btn-sm justify-self-end" {% if chat_running %}disabled{% endif %}>Send</button>
   </form>
+  </div>
+
+  <div data-chat-tab="transcript" class="flex-1 min-h-0 flex flex-col" hidden>
+    <div class="flex-1 overflow-y-auto p-3 space-y-1">
+      {% if not transcript_lines %}
+      <p class="ss-meta">No transcript yet. Select a clip and use Generate captions, or ask the chat for captions. Each spoken line then shows here, and Cut removes it from the video.</p>
+      {% endif %}
+      {% for line in transcript_lines %}
+      <form hx-post="/api/projects/{{ project.id }}/transcript/cut" hx-swap="none"
+            class="flex items-baseline gap-2 rounded-input border hairline px-2 py-1.5 text-xs">
+        <input type="hidden" name="asset_id" value="{{ line.asset_id }}">
+        <input type="hidden" name="start" value="{{ line.start }}">
+        <span class="mono text-fg-3 shrink-0">{{ fmt_time(line.t) }}</span>
+        <span class="text-fg-1 flex-1">{{ line.text }}</span>
+        <button type="submit" class="btn btn-ghost btn-sm shrink-0" title="Cut this sentence out of the video and close the gap"
+                aria-label="Cut the line at {{ fmt_time(line.t) }}" {% if chat_running %}disabled{% endif %}>Cut</button>
+      </form>
+      {% endfor %}
+    </div>
+    {% if transcript_lines %}
+    <div class="shrink-0 p-3 border-t hairline grid gap-2">
+      <form hx-post="/api/projects/{{ project.id }}/chat" hx-target="#studio-chat" hx-swap="outerHTML" class="flex items-center gap-2">
+        <label class="sr-only" for="translate-language">Caption language</label>
+        <select id="translate-language" name="prompt" class="select flex-1">
+          {% for lang in ('Spanish', 'French', 'German', 'Portuguese', 'Italian', 'Hindi', 'Arabic', 'Japanese', 'Korean', 'Chinese') %}
+          <option value="Translate the captions to {{ lang }}.">{{ lang }}</option>
+          {% endfor %}
+          <option value="Translate the captions to original.">Spoken language (undo translation)</option>
+        </select>
+        <button type="submit" class="btn btn-secondary btn-sm" {% if chat_running %}disabled{% endif %}>Translate captions</button>
+      </form>
+      <form hx-post="/api/projects/{{ project.id }}/chat" hx-target="#studio-chat" hx-swap="outerHTML" class="flex items-center gap-2">
+        <label class="sr-only" for="shorts-count">How many short clips</label>
+        <select id="shorts-count" name="prompt" class="select flex-1">
+          <option value="Make 1 short clips.">1 short clip</option>
+          <option value="Make 3 short clips." selected>3 short clips</option>
+          <option value="Make 5 short clips.">5 short clips</option>
+        </select>
+        <button type="submit" class="btn btn-secondary btn-sm" {% if chat_running %}disabled{% endif %}
+                title="The studio picks the best moments; each becomes a new vertical project">Make short clips</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
 </div>
+{% endif %}

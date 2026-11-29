@@ -70,3 +70,40 @@ def test_prompt_text_is_escaped(render):
 def test_editor_includes_the_panel():
     editor = (TEMPLATES_DIR / "editor.html").read_text(encoding="utf-8")
     assert '{% include "partials/studio_chat.html" %}' in editor and "chatToEnd" in editor
+
+
+LINES = [{"t": 1.0, "text": "Okay, this is the one.", "asset_id": "a1", "start": 3.0},
+         {"t": 64.5, "text": "It is <free>.", "asset_id": "a1", "start": 66.5}]
+
+
+def test_transcript_tab_lists_lines_with_a_cut_form_each(render, jinja_env):
+    html = render([], transcript_lines=LINES, fmt_time=lambda s: f"{int(s // 60)}:{s % 60:04.1f}")
+    assert html.count('hx-post="/api/projects/p1/transcript/cut"') == 2
+    assert 'name="asset_id" value="a1"' in html and 'name="start" value="66.5"' in html
+    assert "0:01.0" in html and "1:04.5" in html and "It is &lt;free&gt;." in html
+    assert 'value="Translate the captions to Spanish."' in html and 'value="Make 3 short clips." selected' in html
+    assert 'data-chat-tab="chat"' in html and 'data-chat-tab="transcript"' in html
+
+
+def test_transcript_tab_without_captions_says_how_to_get_them(render):
+    html = render([])
+    assert "No transcript yet" in html and "transcript/cut" not in html and "Translate captions" not in html
+
+
+def test_a_plan_without_studio_chat_gets_a_link_to_the_plans(render):
+    html = render([], plan_has={"editor", "captions"})
+    assert 'href="/pricing?need=studio_chat"' in html and 'name="prompt"' not in html
+    assert 'name="prompt"' in render([], plan_has={"studio_chat"})
+
+
+def test_pricing_page_shows_three_plans_and_the_callers_one(jinja_env):
+    plans = [{"slug": s, "label": s.title(), "price": p, "storage_gb": g, "tagline": "t", "count": c,
+              "adds": [f"{s} feature"], "checkout_url": url}
+             for s, p, g, c, url in (("basic", 15, 2, 4, ""), ("pro", 39, 10, 18, "https://pay.example/pro"),
+                                     ("studio", 99, 25, 27, ""))]
+    html = jinja_env.get_template("pricing.html").render(
+        request=type("R", (), {"url": type("U", (), {"path": "/pricing"})()})(), plans=plans, total=27,
+        current_plan="basic", need_label="Recast", need_plan="Studio")
+    assert "$15" in html and "$39" in html and "$99" in html and "4 of 27 features" in html
+    assert html.count("Your plan") == 1 and 'href="https://pay.example/pro"' in html
+    assert "Recast is part of the Studio plan." in html and "Everything in Pro, and:" in html

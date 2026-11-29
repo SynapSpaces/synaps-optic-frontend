@@ -708,7 +708,11 @@ window.VE = (function () {
     // Persist the active tool across full re-renders (e.g. body swaps from Text edits).
     try { const saved = sessionStorage.getItem(KEY); if (saved && titles[saved]) start = saved; } catch (e) {}
     // ?panel=<tool> (from the AI home action tiles) wins on first load.
-    try { const pq = new URLSearchParams(location.search).get("panel"); if (pq && titles[pq]) start = pq; } catch (e) {}
+    try {
+      const pq = new URLSearchParams(location.search).get("panel");
+      if (pq && titles[pq]) start = pq;
+      if (pq === "transcript") chatTabKey = "transcript";    // the Translate, Trim and AI clips tiles
+    } catch (e) {}
     show(start);
     wireVideo();
     wireTools();
@@ -716,12 +720,25 @@ window.VE = (function () {
     wireTimelineDrag();
     wireKeys();
     wireCanvas();
-    chatToEnd();
+    chatTab(chatTabKey);
+  }
+
+  // The right panel has two tabs (Studio Chat, Transcript). The panel is re-rendered by its own polls, so the
+  // chosen tab lives here and is put back after every swap.
+  let chatTabKey = "chat";
+  function chatTab(key) {
+    chatTabKey = key;
+    document.querySelectorAll("[data-chat-tab]").forEach(p => p.hidden = (p.dataset.chatTab !== key));
+    document.querySelectorAll("[data-chat-tab-btn]").forEach(b => {
+      const on = b.dataset.chatTabBtn === key;
+      b.setAttribute("aria-selected", on); b.classList.toggle("bg-white", on); b.classList.toggle("text-fg-1", on);
+    });
+    if (key === "chat") chatToEnd();
   }
 
   // Studio Chat reads bottom-up like any chat: keep the newest turn in view after each render of the panel.
   function chatToEnd() { const log = document.getElementById("studio-chat-log"); if (log) log.scrollTop = log.scrollHeight; }
-  document.addEventListener("htmx:afterSwap", e => { if (e.target && e.target.id === "studio-chat") chatToEnd(); });
+  document.addEventListener("htmx:afterSwap", e => { if (e.target && e.target.id === "studio-chat") chatTab(chatTabKey); });
 
   if (document.readyState !== "loading") init(); else document.addEventListener("DOMContentLoaded", init);
   // ---- screen recorder: first click picks a screen and records, second click (or the browser's own
@@ -762,7 +779,7 @@ window.VE = (function () {
   // the library partial re-renders with the default label; put "Stop recording" back while one runs
   document.addEventListener("htmx:afterSwap", () => { if (recorder) recordLabel("Stop recording"); });
 
-  return { show, toggleInspector, togglePlay, seekStart, seekEnd, fullscreen, record };
+  return { show, toggleInspector, togglePlay, seekStart, seekEnd, fullscreen, record, chatTab };
 })();
 </script>
 {% endblock %}
