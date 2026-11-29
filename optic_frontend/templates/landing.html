@@ -8,15 +8,23 @@
 <section class="mx-auto max-w-3xl text-center">
   <h1 class="ss-display-lg">Describe a video. Get it planned, rendered and narrated.</h1>
   <p class="mt-5 ss-body">Synaps Optic turns a sentence into a reviewed shot list, then into a finished video with voice, captions and music. You can also bring your own footage and edit it by describing the change.</p>
+  {# open_access: sign-in is switched off on this deployment, so the studio opens without an account. #}
   <div class="mt-8 flex flex-wrap justify-center gap-3">
+    {% if open_access %}
+    <a href="/projects" class="btn btn-primary btn-lg">Open the studio</a>
+    <a href="#how-it-works" class="btn btn-secondary btn-lg">How it works</a>
+    {% else %}
     <a href="/auth/login" class="btn btn-primary btn-lg">Sign up</a>
     <a href="/auth/login" class="btn btn-secondary btn-lg">Log in</a>
+    {% endif %}
   </div>
+  {% if not open_access %}
   <p class="mt-3 ss-caption text-fg-3">Sign-in is by email link. New accounts need an invite code; without one you join the waitlist.</p>
+  {% endif %}
 </section>
 
 <section class="mt-20">
-  {% set next_url = "/auth/login" %}
+  {% set next_url = "/projects" if open_access else "/auth/login" %}
   {% include "partials/video_kind.html" %}
 </section>
 

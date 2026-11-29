@@ -341,7 +341,11 @@
             {{ brand.wordmark(href="/") }}
             <ul class="flex items-center gap-1">
                 <li><a href="/pricing" class="nav-link {% if request.url.path.startswith('/pricing') %}active{% endif %}">Plans</a></li>
+                {% if open_access %}
+                <li><a href="/projects" class="nav-link ">Open the studio</a></li>
+                {% else %}
                 <li><a href="/auth/login" class="nav-link {% if request.url.path.startswith('/auth') %}active{% endif %}">Log in</a></li>
+                {% endif %}
                 <li class="ml-1">{{ brand.theme_toggle() }}</li>
             </ul>
         </nav>

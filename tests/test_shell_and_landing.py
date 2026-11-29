@@ -45,6 +45,12 @@ def test_landing_page_has_sign_in_how_it_works_and_the_question(jinja_env):
     assert "What kind of video are you making?" in html and 'data-next="/auth/login"' in html
 
 
+def test_landing_page_with_sign_in_off_opens_the_studio_directly(jinja_env):
+    html = jinja_env.get_template("landing.html").render(request=_Req("/"), open_access=True)
+    assert html.count('href="/projects"') >= 2 and "Open the studio" in html and 'data-next="/projects"' in html
+    assert 'href="/auth/login"' not in html and "invite code" not in html and 'id="how-it-works"' in html
+
+
 def test_video_kind_choices_carry_mode_style_and_aspect_the_forms_accept(jinja_env):
     html = jinja_env.get_template("projects.html").render(request=_Req("/projects"), projects=[])
     assert html.count('aria-pressed="false"') == 5 and 'data-next=""' in html
