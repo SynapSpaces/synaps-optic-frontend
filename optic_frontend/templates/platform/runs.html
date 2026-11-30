@@ -19,12 +19,16 @@
 {% set run_tone = {'queued': 'chip-warn', 'running': 'chip-info', 'done': 'chip-ok', 'failed': 'chip-err'} %}
 {% macro score_chip(score) %}{% if score is not none %}<span class="chip {{ 'chip-ok' if score >= 7 else ('chip-warn' if score >= 4 else 'chip-err') }}">scored {{ score }}/10</span>{% endif %}{% endmacro %}
 <section class="grid gap-8">
-  <div class="min-w-0">
-    <div class="ss-meta">Platform · runs</div>
-    <h1 class="ss-h2">Agent runs</h1>
-    <p class="mt-2 ss-body">What the agents did, how long it took and what it cost in tokens. Scores come from the module's scorecard page.</p>
+  {# -mb-8 takes back the section gap: the rows under the header end with their own space #}
+  <div class="min-w-0 -mb-8">
+    <header class="vh">
+      <h1>Agent runs</h1>
+      <p>What the agents did, how long it took and what it cost in tokens.</p>
+    </header>
+    <div class="-mt-6 mb-8 grid gap-3">
+    <p class="caption">Scores come from the module's scorecard page.</p>
     {% if lanes %}
-    <div class="mt-3 flex flex-wrap items-center gap-2" data-lanes>
+    <div class="flex flex-wrap items-center gap-2" data-lanes>
       {% for lane in lanes %}
       <span class="chip {% if lane.state == 'alive' %}chip-ok{% elif lane.state == 'busy' %}chip-warn{% elif lane.state == 'stale' %}chip-err{% endif %}" data-lane="{{ lane.lane }}"{% if lane.worker_id or lane.last_beat %} title="{% if lane.worker_id %}{{ lane.worker_id }}{% endif %}{% if lane.worker_id and lane.last_beat %} · {% endif %}{% if lane.last_beat %}last beat {{ lane.last_beat }}{% endif %}"{% endif %}>
         <span class="dot {% if lane.state == 'alive' %}dot-ok{% elif lane.state == 'busy' %}dot-warn pulse-dot{% elif lane.state == 'stale' %}dot-err{% endif %}"></span>
@@ -33,6 +37,7 @@
       {% endfor %}
     </div>
     {% endif %}
+    </div>
   </div>
 
   <div class="grid gap-4">

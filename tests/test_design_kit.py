@@ -26,6 +26,24 @@ def test_wordmark_shows_both_words_dark_beside_the_shared_mark(jinja_env):
     assert 'viewBox="0 0 24 24"' in html and "M14.997 5.783A8 8 0 0 1 19.922 14.313" in html
 
 
+def test_inner_pages_open_with_the_kit_header(jinja_env):
+    """One `<header class="vh">` per page: the h1 first, then at most the one-sentence intro, nothing else."""
+    pages = [("admin/invites.html", "/admin/invites", {"invites": []}),
+             ("pricing.html", "/pricing", {"plans": [], "total": 28}),
+             ("platform/inbox.html", "/inbox", {"runs": [], "polling": False, "modules_nav": []}),
+             ("platform/approvals.html", "/approvals", {"items": [], "show": "needs_you", "modules_nav": []}),
+             ("platform/board.html", "/m/knowledge/board",
+              {"module": "knowledge", "mod": {"label": "Knowledge"}, "columns": [], "modules_nav": []})]
+    for template, path, ctx in pages:
+        html = jinja_env.get_template(template).render(request=_Req(path), is_owner=True, **ctx)
+        assert html.count('<header class="vh">') == 1 and html.count("<h1") == 1, template
+        inner = html.split('<header class="vh">')[1].split("</header>")[0].strip()
+        assert inner.startswith("<h1>") and 'class="ss-h2"' not in html, template
+        after_title = inner.split("</h1>")[1].strip()
+        assert after_title == "" or (after_title.startswith("<p>") and after_title.count("<") == 2), template
+    assert after_title == ""                                                     # the board has no sentence
+
+
 def test_kit_tokens_and_classes_are_defined():
     assert "--fg-3: #6b6b6b;" in BASE and "--danger: #b42318;" in BASE
     for cls in (".vh ", ".metric ", ".fcard ", ".move ", ".tlink ", ".seg ", ".filters > .filter ", ".band ",

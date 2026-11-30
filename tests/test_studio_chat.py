@@ -85,6 +85,15 @@ def test_transcript_tab_lists_lines_with_a_cut_form_each(render, jinja_env):
     assert 'data-chat-tab="chat"' in html and 'data-chat-tab="transcript"' in html
 
 
+def test_translated_captions_offer_a_voice_in_their_language(render):
+    kw = dict(transcript_lines=LINES, fmt_time=lambda s: str(s))
+    assert "Add a voice" not in render([], **kw) and "Add a voice" not in render([], caption_language=None, **kw)
+    html = render([], caption_language="Spanish", **kw)
+    assert 'name="prompt" value="Add a voice in Spanish."' in html and ">Add a voice in Spanish</button>" in html
+    assert "Captions are in Spanish." in html
+    assert "Add a voice" not in render([], caption_language="Spanish")          # no lines on the timeline: no tools
+
+
 def test_transcript_tab_without_captions_says_how_to_get_them(render):
     html = render([])
     assert "No transcript yet" in html and "transcript/cut" not in html and "Translate captions" not in html

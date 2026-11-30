@@ -4,7 +4,8 @@
    turn that can be undone), agent_online. Polls every 3 s while a turn is active; the poll passes the turn's id
    and the backend answers HX-Refresh when it has ended, so the whole editor reloads with the edit applied.
    Transcript tab: transcript_lines [{t, text, asset_id, start}] with fmt_time; Cut removes that sentence. Its
-   Translate and Short clips forms send a fixed sentence through the chat (edit_chat.shortcut on the backend).
+   Translate and Short clips forms send a fixed sentence through the chat (edit_chat.shortcut on the backend);
+   so does "Add a voice in <language>", shown while caption_language (the captions' translated language) is set.
    plan_has (set of feature slugs, editor page only): without studio_chat the panel is a link to /pricing. #}
 {% if plan_has is defined and 'studio_chat' not in plan_has %}
 <div id="studio-chat" class="flex flex-col h-full min-h-0">
@@ -109,6 +110,14 @@
         </select>
         <button type="submit" class="btn btn-secondary btn-sm" {% if chat_running %}disabled{% endif %}>Translate captions</button>
       </form>
+      {% if caption_language %}
+      <form hx-post="/api/projects/{{ project.id }}/chat" hx-target="#studio-chat" hx-swap="outerHTML" class="flex items-center gap-2">
+        <input type="hidden" name="prompt" value="Add a voice in {{ caption_language }}.">
+        <span class="ss-meta flex-1">Captions are in {{ caption_language }}.</span>
+        <button type="submit" class="btn btn-secondary btn-sm" {% if chat_running %}disabled{% endif %}
+                title="Reads the translated captions aloud in time with them and turns the original sound down">Add a voice in {{ caption_language }}</button>
+      </form>
+      {% endif %}
       <form hx-post="/api/projects/{{ project.id }}/chat" hx-target="#studio-chat" hx-swap="outerHTML" class="flex items-center gap-2">
         <label class="sr-only" for="shorts-count">How many short clips</label>
         <select id="shorts-count" name="prompt" class="select flex-1">

@@ -15,7 +15,7 @@
         {% elif queue_position is not none %}<span class="ss-meta">#{{ queue_position + 1 }} in line</span>{% endif %}
       {% endif %}
     </div>
-    <div class="grid grid-cols-4 gap-x-6 text-right">
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-x-6 text-right">
       <div><div class="ss-meta">Frames</div><div class="font-mono text-sm text-fg-1">{{ take.frames_done }}<span class="text-fg-3">/{{ take.frames_total or '?' }}</span></div></div>
       <div><div class="ss-meta">s / frame</div><div class="font-mono text-sm text-fg-1">{{ '%.1f'|format(take.spf) if take.spf else '—' }}</div></div>
       <div><div class="ss-meta">ETA</div><div class="font-mono text-sm text-fg-1">{% if take.eta_s %}{{ take.eta_s // 3600 }}:{{ '%02d'|format((take.eta_s % 3600) // 60) }} h{% else %}—{% endif %}</div></div>

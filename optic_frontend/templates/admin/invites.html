@@ -2,10 +2,12 @@
 {% block content %}
 
 <section class="mx-auto max-w-3xl">
-  <h1 class="ss-h2">Invites</h1>
-  <p class="mt-2 ss-body">Create a code, then copy its link to invite someone.</p>
+  <header class="vh">
+    <h1>Invites</h1>
+    <p>Create a code, then copy its link to invite someone.</p>
+  </header>
 
-  <form method="post" action="/admin/invites" class="mt-8 flex items-end gap-3 card p-4">
+  <form method="post" action="/admin/invites" class="mt-8 flex flex-wrap items-end gap-3 card p-4">
     <div class="flex-1">
       <label class="field-label" for="invite-email">Reserve for email (optional)</label>
       <input id="invite-email" type="email" name="email" placeholder="someone@example.com"

@@ -90,11 +90,12 @@
   {% if plan.error and stage != 'failed' %}
   <div class="rounded-input status-err px-3 py-2 text-xs">{{ plan.error }}</div>
   {% endif %}
-  {# The planner read Knowledge pages; one of them was edited since. A plain form (not htmx): the answer is a
-     redirect to the new plan's page. #}
+  {# The planner read Knowledge pages; one of them says something else now, or (knowledge_removed) is gone or
+     no longer approved. A plain form (not htmx): the answer is a redirect to the new plan's page. The new plan
+     is never Auto, so an Auto plan says that it will wait. #}
   {% if knowledge_changed %}
   <form method="post" action="/api/gen/plans/{{ plan.id }}/replan" class="rounded-widget status-info px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-3">
-    <span>A page this plan read has changed since it was made: {{ knowledge_changed|join(', ') }}.</span>
+    <span>A page this plan read has changed{% if knowledge_removed %} or was removed{% endif %} since it was made: {{ knowledge_changed|join(', ') }}.{% if request_params.auto %} The new plan waits for your review.{% endif %}</span>
     <button type="submit" class="btn btn-secondary btn-sm">Plan again</button>
   </form>
   {% endif %}

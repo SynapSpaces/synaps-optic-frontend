@@ -284,6 +284,13 @@ def test_changed_knowledge_page_offers_plan_again(render):
     assert "A page this plan read has changed since it was made: Pricing, Launch." in html
     form = html.split('action="/api/gen/plans/plan1/replan"')[0].rsplit("<form", 1)[1]
     assert 'method="post"' in form and ">Plan again</button>" in html and "hx-post" not in form   # a redirect, not a swap
+    assert "or was removed" not in html and "waits for your review" not in html
+    # a page that is gone or no longer approved, and an Auto plan, whose new plan will not render by itself
+    html = render(_ctx("done", shots, knowledge_changed=["Pricing"], knowledge_removed=True))
+    assert "A page this plan read has changed or was removed since it was made: Pricing." in html
+    auto = {"mode": "mixed", "aspect": "16:9", "target_duration_s": 12, "auto": True}
+    html = render(_ctx("done", shots, knowledge_changed=["Pricing"], request_params=auto))
+    assert "has changed since it was made: Pricing. The new plan waits for your review.</span>" in html
 
 
 def test_draft_plan_has_the_voice_sample_card(render):

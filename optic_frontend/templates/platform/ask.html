@@ -6,11 +6,13 @@
 {% block title %}Ask {{ mod.label }} · Synaps Optic{% endblock %}
 {% block content %}
 <section class="grid gap-8">
-  <div class="min-w-0 grid gap-2">
-    <a href="/m/{{ module }}" class="ss-meta hover:underline">&lsaquo; {{ mod.label }}</a>
-    <div class="ss-meta">Platform · {{ module }}</div>
-    <h1 class="ss-h2">Ask {{ mod.label }}</h1>
-    <p class="ss-body">Answers come from the approved pages, with the pages they used.</p>
+  {# -mb-8 takes back the section gap: the header already ends with the kit's 40px #}
+  <div class="min-w-0 -mb-8">
+    <div class="mb-3"><a href="/m/{{ module }}" class="tlink">&lsaquo; {{ mod.label }}</a></div>
+    <header class="vh">
+      <h1>Ask {{ mod.label }}</h1>
+      <p>Answers come from the approved pages, with the pages they used.</p>
+    </header>
   </div>
 
   <form hx-post="/api/m/{{ module }}/ask" hx-target="#platform-ask-runs" hx-swap="outerHTML" class="card p-4 grid gap-3">

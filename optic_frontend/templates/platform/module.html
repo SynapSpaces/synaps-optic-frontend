@@ -13,7 +13,8 @@
    chip then ss-meta "<state>" and "<assignee>" when set; an item whose work has started
    on a branch (meta.work, DEV-02) carries a plain "branch" chip. `kinds` ([(slug, label)] the module's
    new-item form offers, slice 03-01: marketing post / deck, website mockup; missing or empty = no select)
-   adds a "Kind" select to the form row with the Create button, the first kind selected; an item whose
+   adds a "Kind" select to the form row with the Create button, the first kind selected, and, where "deck" is
+   one of them, a second card that posts a .pptx (field `deck`) to /api/m/<module>/decks/upload; an item whose
    meta.kind is post, deck or mockup carries a plain chip naming it; a mockup that was published to a repo
    (meta.published, slice 03-02) carries a plain "published" chip and a deck whose PDF is rendered (meta.pdf
    with status "done") a plain "pdf" chip. An item whose latest run was checked against the module's scorecard
@@ -28,13 +29,13 @@
 {% set checks_chip = {'success': ('chip-ok', 'checks pass'), 'failure': ('chip-err', 'checks fail'), 'pending': ('chip-warn', 'checks running')} %}
 {% macro score_chip(score) %}{% if score is not none %}<span class="chip {{ 'chip-ok' if score >= 7 else ('chip-warn' if score >= 4 else 'chip-err') }}">scored {{ score }}/10</span>{% endif %}{% endmacro %}
 <section class="grid gap-8">
-  <div class="flex flex-wrap items-start gap-4">
-    <div class="min-w-0 flex-1">
-      <div class="ss-meta">Platform · {{ module }}</div>
-      <h1 class="ss-h2">{{ mod.label }}</h1>
-      {% if mod.blurb %}<p class="mt-2 ss-body">{{ mod.blurb }}</p>{% endif %}
-    </div>
-    <div class="flex flex-wrap items-center gap-2">
+  {# -mb-8 takes back the section gap: the row under the header ends with its own space #}
+  <div class="min-w-0 -mb-8">
+    <header class="vh">
+      <h1>{{ mod.label }}</h1>
+      {% if mod.blurb %}<p>{{ mod.blurb }}</p>{% endif %}
+    </header>
+    <div class="-mt-6 mb-8 flex flex-wrap items-center gap-2">
       {% if has_ask %}<a href="/m/{{ module }}/ask" class="btn btn-secondary btn-sm">Ask the wiki</a>{% endif %}
       <a href="/m/{{ module }}/board" class="btn btn-secondary btn-sm">Board</a>
       {% for slug, label in (pages or []) %}
@@ -61,6 +62,17 @@
       <button type="submit" class="ml-auto btn btn-primary btn-sm">Create</button>
     </div>
   </form>
+
+  {% if 'deck' in (kinds or [])|map('first') %}
+  <form method="post" action="/api/m/{{ module }}/decks/upload" enctype="multipart/form-data" class="card p-4 grid gap-3">
+    <div class="ss-body-strong">Upload a PowerPoint deck</div>
+    <p class="ss-body-sm">The text of each slide and its speaker notes become a deck you can edit here. A .pptx file, up to 20 MB.</p>
+    <div class="flex flex-wrap items-center gap-3">
+      <input type="file" name="deck" accept=".pptx" required aria-label="PowerPoint file" class="ss-body-sm">
+      <button type="submit" class="ml-auto btn btn-secondary btn-sm">Make a deck from this file</button>
+    </div>
+  </form>
+  {% endif %}
 
   <div class="grid gap-4">
     <div class="flex flex-wrap items-center gap-1">

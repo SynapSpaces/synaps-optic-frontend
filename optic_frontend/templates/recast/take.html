@@ -1,15 +1,17 @@
 {% extends "base.html" %}
 {% block container_class %}mx-auto max-w-wide px-6 md:px-10 py-10{% endblock %}
 {% block content %}
-<section class="grid gap-4">
-  <div class="flex flex-wrap items-end justify-between gap-4">
-    <div>
-      <a href="/recast" class="inline-flex items-center gap-1 ss-meta hover:text-fg-1 transition"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5"><path d="m15 18-6-6 6-6"/></svg>Recast</a>
-      <h1 class="ss-h2 mt-1">{{ 'Cat' if take.side == 'cat' else 'User' }} take · {{ take.mode }}</h1>
-      <p class="mt-2 ss-meta">{{ take.name }} · created {{ fmt(take.created_at) }}{% if take.rev %} · rev {{ take.rev }}{% endif %}
+<section class="grid grid-cols-1 gap-4">
+  {# -mb-4 takes back the section gap: the row under the header ends with its own space #}
+  <div class="min-w-0 -mb-4">
+    <div class="mb-3"><a href="/recast" class="tlink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="h-3.5 w-3.5"><path d="m15 18-6-6 6-6"/></svg>Recast</a></div>
+    <header class="vh">
+      <h1 class="min-w-0 break-words">{{ 'Cat' if take.side == 'cat' else 'User' }} take · {{ take.mode }}</h1>
+    </header>
+    <div class="-mt-6 mb-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+    <p class="min-w-0 break-words ss-meta">{{ take.name }} · created {{ fmt(take.created_at) }}{% if take.rev %} · rev {{ take.rev }}{% endif %}
         {% if parent %} · over <a href="/recast/takes/{{ parent.id }}" class="text-fg-1 hover:underline">{{ parent.name }}</a>{% endif %}
         {% if reference %} · reference {{ reference.name or reference.id[:8] }}{% endif %}</p>
-    </div>
     <div class="flex flex-wrap items-center gap-2">
       {% include "partials/recast_gpu_pill.html" %}
       <form method="post" action="/api/recast/takes/{{ take.id }}/to_project">
@@ -21,6 +23,7 @@
         <button type="submit" class="btn btn-secondary">Delete</button>
       </form>
     </div>
+    </div>
   </div>
 
   {% if take.stale %}
@@ -30,7 +33,7 @@
   {% include "partials/recast_monitor.html" %}
 
   {% if take.lanes %}
-  <div class="grid gap-4 xl:grid-cols-[1fr_320px]">
+  <div class="grid grid-cols-1 gap-4 xl:grid-cols-[1fr_320px]">
     <!-- compare pane -->
     <div class="card p-4 grid gap-3">
       <div class="flex flex-wrap items-center gap-3">

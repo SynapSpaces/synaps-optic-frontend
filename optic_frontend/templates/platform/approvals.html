@@ -9,10 +9,12 @@
 {% set tone = {'review': 'chip-warn', 'approved': 'chip-ok', 'done': 'chip-ok', 'failed': 'chip-err'} %}
 {% macro score_chip(score) %}{% if score is not none %}<span class="chip {{ 'chip-ok' if score >= 7 else ('chip-warn' if score >= 4 else 'chip-err') }}">scored {{ score }}/10</span>{% endif %}{% endmacro %}
 <section class="grid gap-6">
-  <div class="min-w-0">
-    <div class="ss-meta">Platform</div>
-    <h1 class="ss-h2">Approvals</h1>
-    <p class="mt-2 ss-body">Items that need a member's decision, and drafts the agents have finished.</p>
+  {# -mb-6 takes back the section gap: the header already ends with the kit's 40px #}
+  <div class="min-w-0 -mb-6">
+    <header class="vh">
+      <h1>Approvals</h1>
+      <p>Items that need a member's decision, and drafts the agents have finished.</p>
+    </header>
   </div>
 
   <div class="flex flex-wrap items-center gap-1">

@@ -8,11 +8,14 @@
 {% block title %}People directory · Synaps Optic{% endblock %}
 {% block content %}
 <section class="grid gap-6">
-  <div class="min-w-0 grid gap-2">
-    <a href="/m/{{ module }}" class="ss-meta hover:underline">&lsaquo; {{ mod.label }}</a>
-    <div class="ss-meta">Platform · {{ module }}</div>
-    <h1 class="ss-h2">People directory</h1>
-    <p class="ss-body">One person per member of this workspace; members appear here as they join. Open a person to draft their onboarding checklist.</p>
+  {# -mb-6 takes back the section gap: the caption under the header ends with its own space #}
+  <div class="min-w-0 -mb-6">
+    <div class="mb-3"><a href="/m/{{ module }}" class="tlink">&lsaquo; {{ mod.label }}</a></div>
+    <header class="vh">
+      <h1>People directory</h1>
+      <p>One person per member of this workspace; members appear here as they join.</p>
+    </header>
+    <div class="-mt-6 mb-8"><p class="caption">Open a person to draft their onboarding checklist.</p></div>
   </div>
 
   {% if not people %}

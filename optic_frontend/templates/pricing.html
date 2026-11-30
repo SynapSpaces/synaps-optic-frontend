@@ -7,8 +7,11 @@
    here for). Public page. #}
 {% block content %}
 <section class="mx-auto max-w-wide">
-  <h1 class="ss-h2">Plans</h1>
-  <p class="mt-2 ss-body">One workspace, one plan. Each plan includes everything in the plan before it.</p>
+  <header class="vh">
+    <h1>Plans</h1>
+    <p>One workspace, one plan.</p>
+  </header>
+  <div class="-mt-6 mb-8"><p class="caption">Each plan includes everything in the plan before it.</p></div>
 
   {% if need_label %}
   <div class="mt-6 rounded-widget status-warn px-4 py-3 text-sm" role="status">

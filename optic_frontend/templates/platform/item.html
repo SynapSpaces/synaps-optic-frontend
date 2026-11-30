@@ -111,9 +111,13 @@
 {%- endmacro %}
 
 <section class="grid gap-6">
-  <div class="min-w-0 grid gap-2">
-    <a href="/m/{{ module }}" class="ss-meta hover:underline">&lsaquo; {{ mod.label }}</a>
-    <h1 class="ss-h2 truncate">{{ item.title }}</h1>
+  {# -mb-6 takes back the section gap: the rows under the header end with their own space #}
+  <div class="min-w-0 -mb-6">
+    <div class="mb-3"><a href="/m/{{ module }}" class="tlink">&lsaquo; {{ mod.label }}</a></div>
+    <header class="vh">
+      <h1 class="min-w-0 break-words">{{ item.title }}</h1>
+    </header>
+    <div class="-mt-6 mb-8 grid gap-2">
     {% if parent %}<a href="/m/{{ module }}/items/{{ parent.id }}" class="ss-meta hover:underline">Sub-item of {{ parent.title }}</a>{% endif %}
     <div class="flex flex-wrap items-center gap-2">
       <span class="chip {{ tone.get(item.status, '') }}">{{ item.status }}</span>
@@ -139,6 +143,7 @@
       {% if owner_name %}<span class="ss-meta">owner {{ owner_name }}</span>{% endif %}
       {% if assignee_name %}<span class="ss-meta">assignee {{ assignee_name }}</span>{% endif %}
       <span class="ss-meta">updated {{ item.updated_at }}</span>
+    </div>
     </div>
   </div>
 

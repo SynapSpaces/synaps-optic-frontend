@@ -16,11 +16,14 @@
 {% block title %}Integrations · Synaps Optic{% endblock %}
 {% block content %}
 <section class="grid gap-6">
-  <div class="min-w-0 grid gap-2">
-    <a href="/m/{{ module }}" class="ss-meta hover:underline">&lsaquo; {{ mod.label }}</a>
-    <div class="ss-meta">Platform · {{ module }}</div>
-    <h1 class="ss-h2">Integrations</h1>
-    <p class="ss-body">Bring your own account: a personal access token this workspace uses to read its repositories. Nothing is ever written to GitHub. A Linear personal API key mirrors its issues both ways.</p>
+  {# -mb-6 takes back the section gap: the caption under the header ends with its own space #}
+  <div class="min-w-0 -mb-6">
+    <div class="mb-3"><a href="/m/{{ module }}" class="tlink">&lsaquo; {{ mod.label }}</a></div>
+    <header class="vh">
+      <h1>Integrations</h1>
+      <p>Bring your own account: a personal access token this workspace uses to read its repositories.</p>
+    </header>
+    <div class="-mt-6 mb-8"><p class="caption">Nothing is ever written to GitHub. A Linear personal API key mirrors its issues both ways.</p></div>
   </div>
 
   {% if not configured %}

@@ -22,10 +22,12 @@
 {% set filters = filters or {} %}
 {% macro score_chip(score) %}{% if score is not none %}<span class="chip {{ 'chip-ok' if score >= 7 else ('chip-warn' if score >= 4 else 'chip-err') }}">scored {{ score }}/10</span>{% endif %}{% endmacro %}
 <section class="grid gap-6">
-  <div class="min-w-0 grid gap-2">
-    <a href="/m/{{ module }}" class="ss-meta hover:underline">&lsaquo; {{ mod.label }}</a>
-    <div class="ss-meta">Platform · {{ module }}</div>
-    <h1 class="ss-h2">{{ mod.label }} board</h1>
+  {# -mb-6 takes back the section gap: the header already ends with the kit's 40px #}
+  <div class="min-w-0 -mb-6">
+    <div class="mb-3"><a href="/m/{{ module }}" class="tlink">&lsaquo; {{ mod.label }}</a></div>
+    <header class="vh">
+      <h1>{{ mod.label }} board</h1>
+    </header>
   </div>
 
   {% if priorities is defined %}

@@ -6,10 +6,13 @@
 {% block title %}Inbox · Synaps Optic{% endblock %}
 {% block content %}
 <section class="grid gap-8">
-  <div class="min-w-0 grid gap-2">
-    <div class="ss-meta">Platform · inbox</div>
-    <h1 class="ss-h2">Inbox</h1>
-    <p class="ss-body">Paste anything that came in: an email, a message, a form entry, a thought. The director agent files it in the right module with a next step, and a person takes it from there.</p>
+  {# -mb-8 takes back the section gap: the caption under the header ends with its own space #}
+  <div class="min-w-0 -mb-8">
+    <header class="vh">
+      <h1>Inbox</h1>
+      <p>Paste anything that came in: an email, a message, a form entry, a thought.</p>
+    </header>
+    <div class="-mt-6 mb-8"><p class="caption">The director agent files it in the right module with a next step, and a person takes it from there.</p></div>
   </div>
 
   <form hx-post="/api/inbox" hx-target="#platform-inbox-runs" hx-swap="outerHTML" class="card p-4 grid gap-3">

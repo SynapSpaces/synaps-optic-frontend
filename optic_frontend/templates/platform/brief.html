@@ -12,13 +12,13 @@
 {% set tone = {'review': 'chip-warn', 'approved': 'chip-ok', 'done': 'chip-ok', 'failed': 'chip-err'} %}
 {% set why_tone = {'waiting': 'chip-warn', 'approved': 'chip-ok', 'done': 'chip-ok'} %}
 <section class="grid gap-8"{% if polling %} hx-get="/brief" hx-trigger="every 5s" hx-select="section" hx-swap="outerHTML"{% endif %}>
-  <div class="flex flex-wrap items-start gap-4">
-    <div class="min-w-0 flex-1">
-      <div class="ss-meta">Platform · brief</div>
-      <h1 class="ss-h2">Owner brief</h1>
-      <p class="mt-2 ss-body">Every day the brief agent reads what finished, what waits on you and the money records, then suggests what to make next.</p>
-    </div>
-    <form method="post" action="/api/brief">
+  {# -mb-8 takes back the section gap: the row under the header ends with its own space #}
+  <div class="min-w-0 -mb-8">
+    <header class="vh">
+      <h1>Owner brief</h1>
+      <p>Every day the brief agent reads what finished, what waits on you and the money records, then suggests what to make next.</p>
+    </header>
+    <form method="post" action="/api/brief" class="-mt-6 mb-8">
       <button type="submit" class="btn btn-primary btn-sm">Make today's brief now</button>
     </form>
   </div>

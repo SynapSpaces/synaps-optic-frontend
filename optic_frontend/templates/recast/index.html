@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
 <section>
-  <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
-    <div>
-      <h1 class="ss-h2">Takes</h1>
-      <p class="mt-2 ss-body">Whole-character renders of the clip on the studio GPU: the cat first, then you painted over it.</p>
-    </div>
+  <header class="vh">
+    <h1>Takes</h1>
+    <p>Whole-character renders of the clip on the studio GPU: the cat first, then you painted over it.</p>
+  </header>
+  <div class="-mt-6 mb-8 flex flex-wrap items-center gap-2">
     {% include "partials/recast_gpu_pill.html" %}
   </div>
 

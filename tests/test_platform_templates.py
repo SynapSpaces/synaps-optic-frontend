@@ -95,6 +95,12 @@ class _Req:
         self.headers = {}
 
 
+def _vh(html):
+    """What the page's one kit header (`<header class="vh">`) holds, with the whitespace folded."""
+    assert html.count('<header class="vh">') == 1
+    return " ".join(html.split('<header class="vh">')[1].split("</header>")[0].split())
+
+
 def _mod(**over):
     base = {"label": "Knowledge", "blurb": "What every agent reads first.", "statuses": STATUSES,
             "agents": {"writer": {"label": "Draft with the writer"}, "reviewer": {"label": "Review"}}}
@@ -152,7 +158,7 @@ def _item_ctx(**over):
 
 def test_module_page_lists_items_with_chips_and_filters(jinja_env):
     html = jinja_env.get_template("platform/module.html").render(**_module_ctx())
-    assert "Knowledge" in html and "What every agent reads first." in html
+    assert _vh(html) == "<h1>Knowledge</h1> <p>What every agent reads first.</p>" and "Platform ·" not in html
     form = html.split('action="/api/m/knowledge/items"')[1].split("</form>")[0]
     assert 'name="title" required' in form and 'name="body"' in form
     assert 'name="kind" value="policy"' in form and "Policy page (rules every agent reads first)" in form
@@ -603,9 +609,9 @@ def _ask_ctx(**over):
 
 def test_ask_page_form_and_included_partial(jinja_env):
     html = jinja_env.get_template("platform/ask.html").render(**_ask_ctx())
-    assert "Platform · knowledge" in html and "Ask Knowledge" in html
-    assert "Answers come from the approved pages, with the pages they used." in html
-    assert '<a href="/m/knowledge" class="ss-meta hover:underline">' in html
+    assert _vh(html) == "<h1>Ask Knowledge</h1> <p>Answers come from the approved pages, with the pages they used.</p>"
+    assert "Platform ·" not in html                                              # the back link names the module
+    assert html.index('<a href="/m/knowledge" class="tlink">&lsaquo; Knowledge</a>') < html.index('<header class="vh">')
     form = html.split('hx-post="/api/m/knowledge/ask"')[1].split("</form>")[0]
     assert 'hx-target="#platform-ask-runs"' in form.split(">")[0] and 'hx-swap="outerHTML"' in form.split(">")[0]
     assert '<textarea name="question" rows="3" required' in form
@@ -724,9 +730,10 @@ def _inbox_ctx(**over):
 
 def test_inbox_page_form_and_included_partial(jinja_env):
     html = jinja_env.get_template("platform/inbox.html").render(**_inbox_ctx())
-    assert "Platform · inbox" in html and '<h1 class="ss-h2">Inbox</h1>' in html
-    assert ("Paste anything that came in: an email, a message, a form entry, a thought. The director agent files it "
-            "in the right module with a next step, and a person takes it from there.") in html
+    assert _vh(html) == "<h1>Inbox</h1> <p>Paste anything that came in: an email, a message, a form entry, a thought.</p>"
+    assert "Platform ·" not in html
+    assert html.index("</header>") < html.index('<p class="caption">The director agent files it in the right module with a '
+                                                 'next step, and a person takes it from there.</p>') < html.index("<form")
     form = html.split('hx-post="/api/inbox"')[1].split("</form>")[0]
     assert 'hx-target="#platform-inbox-runs"' in form.split(">")[0] and 'hx-swap="outerHTML"' in form.split(">")[0]
     assert '<textarea name="signal" rows="6" required placeholder="Paste the signal" class="textarea">' in form
@@ -861,8 +868,10 @@ def _brief_ctx(briefs, polling=False, **over):
 
 def test_brief_page_empty_state(jinja_env):
     html = jinja_env.get_template("platform/brief.html").render(**_brief_ctx([]))
-    assert "Platform · brief" in html and "Owner brief" in html
-    assert "Every day the brief agent reads what finished, what waits on you and the money records, then suggests what to make next." in html
+    assert _vh(html) == ("<h1>Owner brief</h1> <p>Every day the brief agent reads what finished, what waits on you and "
+                             "the money records, then suggests what to make next.</p>")
+    assert "Platform ·" not in html
+    assert html.index("</header>") < html.index('action="/api/brief"')            # the button sits under the header
     form = html.split('action="/api/brief"')[1].split("</form>")[0]
     assert '<button type="submit" class="btn btn-primary btn-sm">Make today\'s brief now</button>' in form
     assert "No brief yet. The first one arrives at the scheduled hour, or press the button." in html
@@ -979,8 +988,8 @@ def _column(html, status):
 def test_board_page_columns_in_status_order_with_counts(jinja_env):
     cards = [_card("it1", "draft"), _card("it2", "draft", attention="ai_done"), _card("it3", "review", attention="needs_you")]
     html = jinja_env.get_template("platform/board.html").render(**_board_ctx(cards))
-    assert "Platform · knowledge" in html and "Knowledge board" in html
-    assert '<a href="/m/knowledge" class="ss-meta hover:underline">' in html
+    assert _vh(html) == "<h1>Knowledge board</h1>" and "Platform ·" not in html   # no sentence: the title alone
+    assert html.index('<a href="/m/knowledge" class="tlink">&lsaquo; Knowledge</a>') < html.index('<header class="vh">')
     assert [html.index(f'data-status="{s}"') for s in STATUSES] == sorted(html.index(f'data-status="{s}"') for s in STATUSES)
     row = html.split("<section")[1].split('data-status=')[0]
     assert "overflow-x-auto" in row
@@ -1064,9 +1073,11 @@ def _person_row(n=1, **over):
 
 def test_people_page_empty_state(jinja_env):
     html = jinja_env.get_template("platform/people.html").render(**_people_ctx([]))
-    assert "Platform · hr" in html and "People directory" in html
-    assert "One person per member of this workspace; members appear here as they join. Open a person to draft their onboarding checklist." in html
-    assert '<a href="/m/hr" class="ss-meta hover:underline">' in html
+    assert _vh(html) == ("<h1>People directory</h1> <p>One person per member of this workspace; members appear here as "
+                             "they join.</p>")
+    assert "Platform ·" not in html
+    assert html.index("</header>") < html.index('<p class="caption">Open a person to draft their onboarding checklist.</p>')
+    assert html.index('<a href="/m/hr" class="tlink">&lsaquo; People</a>') < html.index('<header class="vh">')
     assert "No people yet. Members appear here as they join." in html and "/m/hr/items/" not in html
     assert '<a href="/m/hr" class="nav-link active" aria-current="page">People</a>' in html
     assert "window.confirm" not in html and "hx-" not in html.split("</nav>")[-1]
@@ -1117,9 +1128,10 @@ def _table(html, heading):
 def test_ledger_page_import_form_and_empty_state(jinja_env):
     html = jinja_env.get_template("platform/ledger.html").render(
         **_ledger_ctx(months=[], month="", entries=[], categories=[], imports=[]))
-    assert "Platform · accounting" in html and ">Ledger</h1>" in html
-    assert "Records only: expenses, invoices and revenue imported from CSV. Nothing here is advice." in html
-    assert '<a href="/m/accounting" class="ss-meta hover:underline">' in html
+    assert _vh(html) == "<h1>Ledger</h1> <p>Records only: expenses, invoices and revenue imported from CSV.</p>"
+    assert "Platform ·" not in html
+    assert html.index("</header>") < html.index('<p class="caption">Nothing here is advice.</p>') < html.index("<form")
+    assert html.index('<a href="/m/accounting" class="tlink">&lsaquo; Accounting</a>') < html.index('<header class="vh">')
     form = html.split('action="/api/m/accounting/ledger/import"')[1].split("</form>")[0]
     assert 'method="post"' in html.split('action="/api/m/accounting/ledger/import"')[0].rsplit("<form", 1)[1]
     assert 'enctype="multipart/form-data"' in html.split('action="/api/m/accounting/ledger/import"')[1].split(">")[0]
@@ -1223,10 +1235,12 @@ def test_integrations_page_not_configured(jinja_env):
 
 def test_integrations_page_not_connected(jinja_env):
     html = jinja_env.get_template("platform/integrations.html").render(**_integrations_ctx())
-    assert "Platform · dev" in html and ">Integrations</h1>" in html
-    assert ("Bring your own account: a personal access token this workspace uses to read its repositories. "
-            "Nothing is ever written to GitHub.") in html
-    assert '<a href="/m/dev" class="ss-meta hover:underline">' in html
+    assert _vh(html) == ("<h1>Integrations</h1> <p>Bring your own account: a personal access token this workspace uses "
+                             "to read its repositories.</p>")
+    assert "Platform ·" not in html
+    assert html.index("</header>") < html.index('<p class="caption">Nothing is ever written to GitHub. A Linear personal API '
+                                                 'key mirrors its issues both ways.</p>')
+    assert html.index('<a href="/m/dev" class="tlink">&lsaquo; Dev</a>') < html.index('<header class="vh">')
     body = html.split("</style>")[-1]
     assert "INTEGRATION_TOKEN_KEY" not in body and "status-err" not in body
     card = _github_card(html)
@@ -1961,6 +1975,19 @@ def test_module_page_kind_select_when_the_module_offers_kinds(jinja_env):
     assert '<option value="mockup" selected>Page mockup</option>' in html
 
 
+def test_module_page_offers_a_pptx_upload_only_where_decks_are_a_kind(jinja_env):
+    tpl = jinja_env.get_template("platform/module.html")
+    html = tpl.render(**_module_ctx("marketing", mod=_mod(label="Marketing"), kinds=KINDS))
+    form = html.split('action="/api/m/marketing/decks/upload"')[1].split("</form>")[0]
+    assert 'enctype="multipart/form-data"' in form and "Upload a PowerPoint deck" in form
+    assert '<input type="file" name="deck" accept=".pptx" required' in form
+    assert '<button type="submit" class="ml-auto btn btn-secondary btn-sm">Make a deck from this file</button>' in form
+    assert html.index('action="/api/m/marketing/items"') < html.index("decks/upload") < html.index('href="/m/marketing?needs=you"')
+    for ctx in (_module_ctx(), _module_ctx("marketing", mod=_mod(label="Marketing"), kinds=None),
+                _module_ctx("website", mod=_mod(label="Website"), kinds=[("mockup", "Page mockup")])):
+        assert "decks/upload" not in tpl.render(**ctx) and "PowerPoint" not in tpl.render(**ctx)
+
+
 def test_module_page_kind_chips(jinja_env):
     items = [_item(id="po1", meta={"kind": "post"}), _item(id="dk1", meta={"kind": "deck"}),
              _item(id="mk1", meta={"kind": "mockup"}), _item(id="it2"), _item(id="pl1", meta={"kind": "policy"})]
@@ -2426,8 +2453,9 @@ def _runs_ctx(**over):
 
 def test_runs_page_header_pills_and_totals(jinja_env):
     html = jinja_env.get_template("platform/runs.html").render(**_runs_ctx())
-    assert "Platform · runs" in html and "Agent runs" in html
-    assert "What the agents did, how long it took and what it cost in tokens. Scores come from the module's scorecard page." in html
+    assert _vh(html) == "<h1>Agent runs</h1> <p>What the agents did, how long it took and what it cost in tokens.</p>"
+    assert "Platform ·" not in html
+    assert html.index("</header>") < html.index('<p class="caption">Scores come from the module\'s scorecard page.</p>')
     assert '<a href="/runs?days=1" class="nav-link ">Today</a>' in html
     assert '<a href="/runs?days=7" class="nav-link active">7 days</a>' in html
     assert '<a href="/runs?days=30" class="nav-link ">30 days</a>' in html

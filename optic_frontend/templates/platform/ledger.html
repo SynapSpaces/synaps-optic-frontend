@@ -17,11 +17,14 @@
 {% block content %}
 {% set mode_labels = {'statement': 'A statement: negative amounts are money out', 'out': 'All expenses (money out)', 'in': 'All income (money in)'} %}
 <section class="grid gap-6">
-  <div class="min-w-0 grid gap-2">
-    <a href="/m/{{ module }}" class="ss-meta hover:underline">&lsaquo; {{ mod.label }}</a>
-    <div class="ss-meta">Platform · {{ module }}</div>
-    <h1 class="ss-h2">Ledger</h1>
-    <p class="ss-body">Records only: expenses, invoices and revenue imported from CSV. Nothing here is advice.</p>
+  {# -mb-6 takes back the section gap: the caption under the header ends with its own space #}
+  <div class="min-w-0 -mb-6">
+    <div class="mb-3"><a href="/m/{{ module }}" class="tlink">&lsaquo; {{ mod.label }}</a></div>
+    <header class="vh">
+      <h1>Ledger</h1>
+      <p>Records only: expenses, invoices and revenue imported from CSV.</p>
+    </header>
+    <div class="-mt-6 mb-8"><p class="caption">Nothing here is advice.</p></div>
   </div>
 
   {% if imported is not none %}

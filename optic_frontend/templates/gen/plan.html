@@ -2,16 +2,14 @@
 {% block title %}{{ (doc.title if doc else plan.prompt[:48]) }} · Synaps Optic{% endblock %}
 {% block content %}
 <section>
-  <div class="flex flex-wrap items-end justify-between gap-4 mb-8">
-    <div class="min-w-0">
-      <div class="ss-meta">Generated video · plan v{{ plan.version }}</div>
-      <h1 class="ss-h2 truncate">{{ doc.title if doc else plan.prompt[:48] }}</h1>
-      <p class="mt-2 ss-body">{{ plan.prompt }}</p>
-    </div>
-    <div class="flex gap-2">
-      <a href="/projects/{{ plan.project_id }}" class="btn btn-secondary btn-sm">Open project</a>
-      <a href="/projects" class="btn btn-ghost btn-sm">All projects</a>
-    </div>
+  <div class="mb-3"><span class="kicker">Generated video · plan v{{ plan.version }}</span></div>
+  <header class="vh">
+    <h1 class="min-w-0 break-words">{{ doc.title if doc else plan.prompt[:48] }}</h1>
+    <p class="min-w-0 break-words">{{ plan.prompt }}</p>
+  </header>
+  <div class="-mt-6 mb-8 flex flex-wrap items-center gap-2">
+    <a href="/projects/{{ plan.project_id }}" class="btn btn-secondary btn-sm">Open project</a>
+    <a href="/projects" class="btn btn-ghost btn-sm">All projects</a>
   </div>
   {% include "partials/gen_plan.html" %}
 </section>
