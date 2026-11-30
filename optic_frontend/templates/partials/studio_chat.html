@@ -117,6 +117,7 @@
         <button type="submit" class="btn btn-secondary btn-sm" {% if chat_running %}disabled{% endif %}
                 title="Reads the translated captions aloud in time with them and turns the original sound down">Add a voice in {{ caption_language }}</button>
       </form>
+      <p class="ss-meta">Add the voice last. If you cut or trim afterwards, press this again to rebuild it.</p>
       {% endif %}
       <form hx-post="/api/projects/{{ project.id }}/chat" hx-target="#studio-chat" hx-swap="outerHTML" class="flex items-center gap-2">
         <label class="sr-only" for="shorts-count">How many short clips</label>

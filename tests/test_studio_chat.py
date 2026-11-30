@@ -91,6 +91,8 @@ def test_translated_captions_offer_a_voice_in_their_language(render):
     html = render([], caption_language="Spanish", **kw)
     assert 'name="prompt" value="Add a voice in Spanish."' in html and ">Add a voice in Spanish</button>" in html
     assert "Captions are in Spanish." in html
+    assert "Add the voice last. If you cut or trim afterwards, press this again to rebuild it." in html
+    assert 'value="Add a voice in Español."' in render([], caption_language="Español", **kw)
     assert "Add a voice" not in render([], caption_language="Spanish")          # no lines on the timeline: no tools
 
 
