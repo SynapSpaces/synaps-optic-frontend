@@ -2,6 +2,8 @@
    re-render the whole editor (_full=1) so this list stays in sync. #}
 {% if selected_clip %}
 {% set titles = selected_effects | selectattr('effect_type','equalto','text_overlay') | list %}
+{# A new title starts in the workspace's brand colour (the Knowledge page "Brand kit"), white without one. #}
+{% set kit = brand_kit() if brand_kit is defined else {} %}
 <div class="space-y-4">
 
   <!-- Add a title -->
@@ -18,7 +20,7 @@
       </label>
       <label class="block">
         <span class="text-xs text-fg-2">Color</span>
-        <input type="color" name="color" value="#ffffff" class="mt-1 block h-8 w-full rounded-widget border-0 bg-surface-page p-1 cursor-pointer">
+        <input type="color" name="color" value="{{ kit.color or '#ffffff' }}" class="mt-1 block h-8 w-full rounded-widget border-0 bg-surface-page p-1 cursor-pointer">
       </label>
     </div>
     <button class="btn btn-primary btn-sm w-full">

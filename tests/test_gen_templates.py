@@ -6,6 +6,8 @@ Context variables the partial reads (the backend's _plan_ctx must supply every o
     request, plan, doc, shots, children, request_params, feedback, planned_s, plan_json_text,
     can_review, polling, fmt, is_owner, can_pick, can_render, can_reroll, can_final,
     blocking, failed_shots, stage_counts, render
+Optional (absent = nothing shown): knowledge_changed, the titles of Knowledge pages the planner read that have
+changed since (the "Plan again" notice).
 """
 import pytest
 
@@ -273,6 +275,62 @@ def test_rows_may_be_missing(render):
         shots = [{"spec": s, "row": None, "keyframes": [], "clip": None, "clip_versions": []} for s in SHOT_SPECS]
         html = render(_ctx(stage, shots, can_pick=True, can_reroll=True))
         assert "s01" in html and "/reroll" not in html and "/pick" not in html and "/line" not in html
+
+
+def test_changed_knowledge_page_offers_plan_again(render):
+    shots = [{"spec": s, "row": _row(s["id"], "done"), "keyframes": [], "clip": None, "clip_versions": []} for s in SHOT_SPECS]
+    assert "Plan again" not in render(_ctx("done", shots))
+    html = render(_ctx("done", shots, knowledge_changed=["Pricing", "Launch"]))
+    assert "A page this plan read has changed since it was made: Pricing, Launch." in html
+    form = html.split('action="/api/gen/plans/plan1/replan"')[0].rsplit("<form", 1)[1]
+    assert 'method="post"' in form and ">Plan again</button>" in html and "hx-post" not in form   # a redirect, not a swap
+
+
+def test_draft_plan_has_the_voice_sample_card(render):
+    shots = [{"spec": s, "row": _row(s["id"], "pending")} for s in SHOT_SPECS]
+    html = render(_ctx("plan_review", shots, plan=_plan("plan_review", status="draft"), can_review=True))
+    form = html.split('hx-post="/api/gen/plans/plan1/voice-sample"')[1].split("</form>")[0]
+    assert 'hx-encoding="multipart/form-data"' in form and 'type="file" name="sample"' in form
+    assert ">Use this voice</button>" in form and "A cloned voice is slow on a CPU" in html
+    assert "voice-sample/delete" not in html
+    cloned = dict(DOC, voice={"engine": "chatterbox", "audio_prompt_key": "ws/p/gen/plan1/audio/voice_sample.wav"})
+    html = render(_ctx("plan_review", shots, plan=_plan("plan_review", status="draft"), can_review=True, doc=cloned))
+    assert 'hx-post="/api/gen/plans/plan1/voice-sample/delete"' in html and ">Remove the sample</button>" in html
+    assert 'name="sample"' not in html and "voice_sample.wav" not in html.split("plan-edit-form")[0]
+    # once approved the voice is fixed: no card
+    assert "voice-sample" not in render(_ctx("voicing", shots, polling=True))
+
+
+def test_keyframe_review_takes_the_owners_own_image(render):
+    shots = [
+        {"spec": SHOT_SPECS[0], "row": _row("s01", "needs_review"), "clip": None, "clip_versions": [],
+         "keyframes": _keyframes("s01", selected_index=2) + [
+             {"id": "kf-mine", "candidate_index": 3, "url": "/kf/s01/3.jpg", "thumb_url": "/kf/s01/3.thumb.jpg",
+              "score": None, "chosen": False, "selected": False, "engine": "upload"}]},
+        {"spec": SHOT_SPECS[1], "row": _row("s02", "failed"), "keyframes": [], "clip": None, "clip_versions": []},
+        {"spec": SHOT_SPECS[2], "row": _row("s03", "pending"), "keyframes": [], "clip": None, "clip_versions": []},
+    ]
+    html = render(_ctx("keyframe_review", shots, can_pick=True))
+    form = html.split('hx-post="/api/gen/shots/row-s01/keyframe"')[1].split("</form>")[0]
+    assert 'hx-encoding="multipart/form-data"' in form and 'type="file" name="image"' in form
+    assert ">Use my own image</button>" in form and "#3 · your image" in html
+    # only where Pick works: not on a failed shot, not on an animation shot, not after review
+    assert "/api/gen/shots/row-s02/keyframe" not in html and "/api/gen/shots/row-s03/keyframe" not in html
+    assert "Use my own image" not in render(_ctx("rendering", shots))
+
+
+def test_projects_page_lists_saved_styles_and_characters(jinja_env):
+    tpl = jinja_env.get_template("projects.html")
+    base = dict(projects=[], fmt=lambda x: str(x), request=_Req(), is_owner=True)
+    html = tpl.render(**base, gen_styles=[], gen_characters=[])
+    assert 'name="style"' not in html and 'name="character"' not in html and "Knowledge pages titled" not in html
+    html = tpl.render(**base, gen_styles=["Noir", "Pastel"], gen_characters=[])
+    form = html.split('action="/api/gen/plans"')[1].split("</form>")[0]
+    assert 'name="style"' in form and '<option value="Noir">Noir</option>' in form and 'name="character"' not in form
+    assert '<option value="" selected>None</option>' in form
+    assert "Styles and characters come from the Knowledge pages titled Styles and Characters" in form
+    html = tpl.render(**base, gen_styles=[], gen_characters=["Mara <the courier>"])
+    assert 'name="character"' in html and "Mara &lt;the courier&gt;" in html and 'name="style"' not in html
 
 
 class _Req:

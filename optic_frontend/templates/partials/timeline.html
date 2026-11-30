@@ -26,6 +26,8 @@
     <div class="flex-1 text-center">
       <span class="mono text-xs text-fg-1">{{ fmt_dur(selected_clip.timeline_start if selected_clip else 0) }}</span>
       <span class="mono text-xs text-fg-3"> / {{ fmt_dur(timeline_duration) }}</span>
+      {# what a clip tool just did (zoom on clicks); gone on the next render of the timeline #}
+      {% if timeline_notice %}<span class="ml-3 text-xs text-fg-2" role="status">{{ timeline_notice }}</span>{% endif %}
     </div>
 
     <div class="flex items-center gap-0.5 text-fg-3">

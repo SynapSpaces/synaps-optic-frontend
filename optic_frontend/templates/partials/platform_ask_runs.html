@@ -1,7 +1,10 @@
 {# Answers to questions asked of one module's wiki (backend platform_routes.py), in the order the backend lists
    them (newest first). Swapped in by the question form on platform/ask.html and, while a question is queued or
    running (`polling`), polled every 3 s. Each run carries its question in `run.input.question`; a done run has
-   `run.output.text` and the pages it cited in `run.output.sources` (n, module, item_id, title).
+   `run.output.text` and the pages it cited in `run.output.sources` (n, module, item_id, title). A follow-up
+   (`run.input.thread` set, the id of the conversation's first run) carries a "Follow-up" chip; under each done
+   answer a one-line form posts `question` and `thread` (this run's id) back to /ask, so the next answer reads
+   the conversation so far.
    Context: module, runs, polling. #}
 {% set run_tone = {'queued': 'chip-warn', 'running': 'chip-info', 'done': 'chip-ok', 'failed': 'chip-err'} %}
 <div id="platform-ask-runs" class="card p-4 grid gap-3"
@@ -17,6 +20,7 @@
   <div class="rule pt-3 grid gap-2">
     <div class="ss-body-strong">{{ run.input.question if run.input else '' }}</div>
     <div class="flex flex-wrap items-center gap-2">
+      {% if run.input and run.input.thread and run.input.thread != run.id %}<span class="chip">Follow-up</span>{% endif %}
       <span class="chip {{ run_tone.get(run.status, '') }}">
         {%- if run.status in ('queued', 'running') %}<span class="dot dot-info pulse-dot"></span>{% endif -%}
         {%- if run.status == 'queued' and run.position is not none %}queued, {{ run.position }} ahead{% else %}{{ run.status }}{% endif -%}
@@ -39,6 +43,13 @@
       <a href="/m/{{ s.module }}/items/{{ s.item_id }}" class="ss-body-sm hover:underline">[{{ s.n }}] {{ s.title }}</a>
       {% endfor %}
     </div>
+    {% endif %}
+    {% if run.status == 'done' and run.output and run.output.text %}
+    <form hx-post="/api/m/{{ module }}/ask" hx-target="#platform-ask-runs" hx-swap="outerHTML" class="flex flex-wrap items-center gap-2">
+      <input type="hidden" name="thread" value="{{ run.id }}">
+      <input name="question" required placeholder="Ask about this answer" aria-label="Follow-up question" class="input input-sm flex-1" autocomplete="off">
+      <button type="submit" class="btn btn-secondary btn-sm">Ask a follow-up</button>
+    </form>
     {% endif %}
   </div>
   {% endfor %}

@@ -659,6 +659,42 @@ def test_ask_partial_shows_question_answer_and_sources(render_ask_runs):
     assert "Nothing cited." in html and ">Sources<" not in html
 
 
+def test_ask_partial_follow_up_form_and_chip(render_ask_runs):
+    first = _ask_run("done", output={"text": "Within 30 days [1]."})
+    follow = _ask_run("done", "And for sale items?", id="run2", input={"question": "And for sale items?", "thread": "run1"},
+                      output={"text": "The same [1]."})
+    waiting = _ask_run("queued", "And gift cards?", id="run3", input={"question": "And gift cards?", "thread": "run1"})
+    html = render_ask_runs([waiting, follow, first], False)
+    blocks = html.split('<div class="rule pt-3 grid gap-2">')[1:]
+    assert ['<span class="chip">Follow-up</span>' in b for b in blocks] == [True, True, False]
+    # every done answer can be followed up; the form names the run it answers
+    for block, run_id in ((blocks[1], "run2"), (blocks[2], "run1")):
+        form = block.split('hx-post="/api/m/knowledge/ask"')[1].split("</form>")[0]
+        assert 'hx-target="#platform-ask-runs"' in form.split(">")[0] and 'hx-swap="outerHTML"' in form.split(">")[0]
+        assert f'<input type="hidden" name="thread" value="{run_id}">' in form and 'name="question" required' in form
+        assert '<button type="submit" class="btn btn-secondary btn-sm">Ask a follow-up</button>' in form
+    assert "Ask a follow-up" not in blocks[0] and 'name="thread"' not in blocks[0]
+
+
+def test_runs_partial_translation_is_saved_as_a_new_page(jinja_env):
+    tpl = jinja_env.get_template("partials/platform_runs.html")
+    done = _run("done", agent="translate", label="Translate this page", output={"text": "Reembolsos en 30 dias."})
+    for read_only in (False, True):                                   # the original is never replaced, so both
+        html = tpl.render(module="knowledge", item=_item(), runs=[done], polling=False, read_only=read_only)
+        form = html.split('action="/api/m/knowledge/runs/run1/apply"')[1].split("</form>")[0]
+        assert '<button type="submit" class="btn btn-secondary btn-sm">Save as a new page</button>' in form
+        assert "Use this draft" not in html and "Replaces the body" not in html
+
+
+def test_item_page_translate_agent_asks_for_a_language(jinja_env):
+    html = jinja_env.get_template("platform/item.html").render(
+        **_item_ctx(agents=[("writer", "Draft with the writer"), ("translate", "Translate this page")]))
+    form = html.split('hx-post="/api/m/knowledge/items/it1/agents/translate"')[1].split("</form>")[0]
+    assert '<span class="ss-meta">Language</span>' in form and 'name="prompt" required placeholder="Spanish"' in form
+    assert "Extra instructions" not in form and ">Translate this page</button>" in form
+    assert "Extra instructions" in html.split("/agents/writer")[1].split("</form>")[0]
+
+
 def test_ask_partial_empty_state(render_ask_runs):
     html = render_ask_runs([], False)
     assert "No questions yet." in html and "<pre" not in html and ">Sources<" not in html
@@ -2073,6 +2109,25 @@ def test_item_page_deck_pdf_card_without_a_pdf(jinja_env):
     html = tpl.render(**_deck_ctx_for(None, work_repos=WORK_REPOS, work=None, linear_teams=["OPT"]))
     right = _right_column(html)
     assert right.index(">Status<") < right.index(PDF_HEADING) < right.index(WORK_HEADING) < right.index(">Linear<")
+
+
+def test_item_page_deck_video_card_and_the_plan_link(jinja_env):
+    tpl = jinja_env.get_template("platform/item.html")
+    html = tpl.render(**_deck_ctx_for(None))
+    card = html.split('<div id="deck-video"')[1].split(">Agents<")[0]
+    assert '<div class="ss-meta">Deck video</div>' in card
+    form = card.split('action="/api/m/marketing/items/dk1/video"')[1].split("</form>")[0]
+    assert '<button type="submit" class="btn btn-primary btn-sm">Make a video from this deck</button>' in form
+    assert "Open the video plan" not in html and "/gen/plans/" not in html
+    right = _right_column(html)
+    assert right.index(PDF_HEADING) < right.index(">Deck video<") < right.index(">Agents<")
+    html = tpl.render(**_deck_ctx_for(None, video_plan_id="pl1"))
+    assert '<a href="/gen/plans/pl1" class="btn btn-secondary btn-sm">Open the video plan</a>' in html
+    assert "Make a video from this deck" in html                      # a new plan can still be made
+    # only a deck that is not read-only
+    for ctx in (_marketing_item_ctx(_deck_item("po1", "post"), kind="post"), _deck_ctx_for(None, read_only=True)):
+        html = tpl.render(**ctx)
+        assert 'id="deck-video"' not in html and "/video" not in html
 
 
 @pytest.mark.parametrize("status", ["queued", "running"])

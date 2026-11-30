@@ -369,6 +369,18 @@
               {{ icon('download','w-4 h-4') }} Render and export project
             </button>
           </form>
+          {# Transparent export: one chroma-keyed clip as WebM with alpha. The route answers 422 with the reason
+             when the timeline is anything else; htmx does not swap an error, so the reason is written here. #}
+          <form hx-post="/api/projects/{{ project.id }}/render" hx-target="#renders-card" hx-swap="outerHTML"
+                hx-on::before-request="document.getElementById('alpha-export-note').textContent = ''"
+                hx-on::response-error="try { document.getElementById('alpha-export-note').textContent = JSON.parse(event.detail.xhr.responseText).detail } catch (e) {}">
+            <input type="hidden" name="format" value="webm_alpha">
+            <button class="btn btn-secondary btn-sm w-full" {% if not clips %}disabled{% endif %}>
+              Export with a transparent background (WebM)
+            </button>
+            <p class="mt-1 text-[11px] text-fg-3">For a single clip with a chroma key. The keyed colour becomes transparent.</p>
+            <p id="alpha-export-note" class="mt-1 text-[11px] text-fg-2" role="status"></p>
+          </form>
           {% include "partials/renders.html" %}
         </div>
 

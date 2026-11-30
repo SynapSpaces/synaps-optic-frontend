@@ -49,7 +49,11 @@
    5 s and swaps itself (`hx-select="#deck-pdf"`); the slide count, size and time with a "Download PDF" link
    to /pdf when done; the error in a status-err box when failed; and, except while queued or running, a
    "Render PDF" form posting to /pdf ("Render again" once done). A done PDF adds a plain "pdf" chip to the
-   header. `published` (None or missing = never published; {repo, path, branch, url, pages_url, at, by}) and
+   header. Under it the same deck gets a "Deck video" card (`id="deck-video"`): a "Make a video from this
+   deck" form posting to /video (the backend makes a generator plan from the slides and redirects to it) and,
+   once `video_plan_id` (None or missing = none yet) is set, an "Open the video plan" link to /gen/plans/<id>.
+   The `translate` agent's form in the Agents card labels its prompt input "Language" and requires it.
+   `published` (None or missing = never published; {repo, path, branch, url, pages_url, at, by}) and
    `publish_repos` (None or missing when GitHub is not connected; the "owner/name" repositories otherwise)
    fill a "Publish" card in the same place on a mockup that is not read-only: where it went and the "View
    the file" / "Open the page" links when published, then the note to approve first, the note to connect
@@ -419,6 +423,17 @@
         <p class="ss-meta">Rendered on the lane from the slides in the body; takes about ten seconds.</p>
         {% endif %}
       </div>
+
+      <div id="deck-video" class="card p-4 grid gap-3">
+        <div class="ss-meta">Deck video</div>
+        {% if video_plan_id %}
+        <a href="/gen/plans/{{ video_plan_id }}" class="btn btn-secondary btn-sm">Open the video plan</a>
+        {% endif %}
+        <form method="post" action="/api/m/{{ module }}/items/{{ item.id }}/video">
+          <button type="submit" class="btn btn-primary btn-sm">Make a video from this deck</button>
+        </form>
+        <p class="ss-meta">Plans a narrated video that follows the slides. You review the plan before anything renders.</p>
+      </div>
       {% endif %}
 
       {% if kind == 'mockup' and not read_only %}
@@ -555,7 +570,12 @@
         {% if not agents %}<p class="ss-body-sm">No agents for this module.</p>{% endif %}
         {% for name, label in agents %}
         <form hx-post="/api/m/{{ module }}/items/{{ item.id }}/agents/{{ name }}" hx-target="#platform-runs" hx-swap="outerHTML" class="grid gap-2">
+          {% if name == 'translate' %}
+          <label class="grid gap-1"><span class="ss-meta">Language</span>
+            <input name="prompt" required placeholder="Spanish" class="input input-sm" autocomplete="off"></label>
+          {% else %}
           <input name="prompt" placeholder="Extra instructions" class="input input-sm" autocomplete="off">
+          {% endif %}
           <button type="submit" class="btn btn-secondary btn-sm">{{ label }}</button>
         </form>
         {% endfor %}

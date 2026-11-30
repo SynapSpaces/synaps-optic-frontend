@@ -122,10 +122,33 @@
         <input type="checkbox" name="auto" value="on">
         Auto
       </label>
+      {# Saved looks: one "Name: description" per line on the Knowledge pages titled Styles and Characters. The
+         form sends the name only; the backend reads the description from the page. #}
+      {% if gen_styles %}
+      <label class="flex items-center gap-1.5">
+        Style
+        <select name="style" class="select select-sm w-auto">
+          <option value="" selected>None</option>
+          {% for name in gen_styles %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+      {% endif %}
+      {% if gen_characters %}
+      <label class="flex items-center gap-1.5">
+        Character
+        <select name="character" class="select select-sm w-auto">
+          <option value="" selected>None</option>
+          {% for name in gen_characters %}<option value="{{ name }}">{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+      {% endif %}
       <input type="hidden" name="quality" value="draft">
       <button type="submit" class="ml-auto btn btn-primary btn-sm">Plan the video</button>
     </div>
     <p class="ss-caption text-fg-3">Writes a shot list with the studio model; you review it before anything renders, unless Auto is on.</p>
+    {% if gen_styles or gen_characters %}
+    <p class="ss-caption text-fg-3">Styles and characters come from the Knowledge pages titled Styles and Characters, one "Name: description" per line.</p>
+    {% endif %}
   </form>
 
   <!-- Action tiles -->

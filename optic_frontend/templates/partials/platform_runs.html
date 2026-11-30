@@ -10,6 +10,8 @@
    None, criteria [{criterion, score}], text, scorecard_title) adds the score chip to its chip row (7-10
    chip-ok, 4-6 chip-warn, 0-3 chip-err, None nothing; the same rule as platform/runs.html) and, after the
    draft, a "Scorecard: <title>" details block with one "<criterion> <n>/10" line each and the checker's text.
+   A done run of the `translate` agent offers "Save as a new page" instead of "Use this draft" (the same
+   /apply post; the backend makes a new page and leaves this one alone), on a read-only item too.
    Context: module, item, runs, polling, read_only, comment_agent. #}
 {% set run_tone = {'queued': 'chip-warn', 'running': 'chip-info', 'done': 'chip-ok', 'failed': 'chip-err'} %}
 {% macro score_chip(score) %}{% if score is not none %}<span class="chip {{ 'chip-ok' if score >= 7 else ('chip-warn' if score >= 4 else 'chip-err') }}">scored {{ score }}/10</span>{% endif %}{% endmacro %}
@@ -81,6 +83,11 @@
       </details>
     </div>
     {% endif %}
+    {% elif run.agent == 'translate' %}
+    <form method="post" action="/api/m/{{ module }}/runs/{{ run.id }}/apply" class="flex flex-wrap items-center gap-3">
+      <button type="submit" class="btn btn-secondary btn-sm">Save as a new page</button>
+      <span class="ss-meta">Keeps this page as it is and puts the translation in a new page, in review.</span>
+    </form>
     {% elif not read_only %}
     <form method="post" action="/api/m/{{ module }}/runs/{{ run.id }}/apply" class="flex flex-wrap items-center gap-3">
       <button type="submit" class="btn btn-secondary btn-sm">Use this draft</button>

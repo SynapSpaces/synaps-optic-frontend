@@ -90,6 +90,14 @@
   {% if plan.error and stage != 'failed' %}
   <div class="rounded-input status-err px-3 py-2 text-xs">{{ plan.error }}</div>
   {% endif %}
+  {# The planner read Knowledge pages; one of them was edited since. A plain form (not htmx): the answer is a
+     redirect to the new plan's page. #}
+  {% if knowledge_changed %}
+  <form method="post" action="/api/gen/plans/{{ plan.id }}/replan" class="rounded-widget status-info px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-3">
+    <span>A page this plan read has changed since it was made: {{ knowledge_changed|join(', ') }}.</span>
+    <button type="submit" class="btn btn-secondary btn-sm">Plan again</button>
+  </form>
+  {% endif %}
 
   {% if doc %}
   <div class="grid gap-4 md:grid-cols-[1fr_300px]">
@@ -224,7 +232,7 @@
                        class="tone-light w-full max-h-40 object-cover rounded-widget bg-ink {% if k.selected %}ring-2 ring-ink ring-offset-2 ring-offset-surface-card{% endif %}">
                 </button>
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="ss-meta">#{{ k.candidate_index }}{% if k.chosen %} · judge's pick{% endif %}{% if k.score is defined and k.score is not none %} · {{ '%.2f'|format(k.score) }}{% endif %}</span>
+                  <span class="ss-meta">#{{ k.candidate_index }}{% if k.engine == 'upload' %} · your image{% endif %}{% if k.chosen %} · judge's pick{% endif %}{% if k.score is defined and k.score is not none %} · {{ '%.2f'|format(k.score) }}{% endif %}</span>
                   {% if can_pick and row and row.status == 'needs_review' %}
                   <form hx-post="/api/gen/shots/{{ row.id }}/pick" hx-target="#gen-plan" hx-swap="outerHTML" class="ml-auto">
                     <input type="hidden" name="keyframe_id" value="{{ k.id }}">
@@ -241,6 +249,14 @@
             <p class="ss-meta">New candidates are on the way.</p>
             {% elif row and row.status != 'failed' %}
             <p class="ss-meta">No candidates yet.</p>
+            {% endif %}
+            {% if can_pick and row and row.status == 'needs_review' %}
+            <form hx-post="/api/gen/shots/{{ row.id }}/keyframe" hx-encoding="multipart/form-data" hx-target="#gen-plan" hx-swap="outerHTML"
+                  class="flex flex-wrap items-center gap-2">
+              <input type="file" name="image" accept=".png,.jpg,.jpeg,.webp" required aria-label="Your own first frame for {{ s.id }}" class="input input-sm text-xs w-auto">
+              <button type="submit" class="btn btn-secondary btn-sm">Use my own image</button>
+              <span class="ss-meta">png, jpg or webp, up to 10 MB; it is cropped to the video's shape.</span>
+            </form>
             {% endif %}
           {% elif stage == 'keyframe_review' %}
           <p class="ss-meta">Renders after review.</p>
@@ -312,6 +328,26 @@
         </div>
         {% if feedback %}<p class="ss-meta">{{ feedback|length }} rating{{ 's' if feedback|length != 1 }} recorded</p>{% endif %}
       </div>
+
+      {# ---- narration voice (draft only: approval voices the plan) ----------------------------- #}
+      {% if can_review %}
+      <div class="card p-4 grid gap-2">
+        <div class="ss-meta">Narration voice</div>
+        {% if doc.voice and doc.voice.audio_prompt_key %}
+        <p class="ss-body-sm">The narration will be spoken in the voice of your sample.</p>
+        <form hx-post="/api/gen/plans/{{ plan.id }}/voice-sample/delete" hx-target="#gen-plan" hx-swap="outerHTML">
+          <button type="submit" class="btn btn-secondary btn-sm">Remove the sample</button>
+        </form>
+        {% else %}
+        <p class="ss-body-sm">The default voice reads the narration. Upload a short, clean recording of one speaker to clone that voice instead.</p>
+        <form hx-post="/api/gen/plans/{{ plan.id }}/voice-sample" hx-encoding="multipart/form-data" hx-target="#gen-plan" hx-swap="outerHTML" class="grid gap-2">
+          <input type="file" name="sample" accept=".wav,.mp3,.m4a,.webm" required aria-label="Voice sample" class="input input-sm text-xs">
+          <button type="submit" class="btn btn-secondary btn-sm">Use this voice</button>
+        </form>
+        {% endif %}
+        <p class="ss-meta">wav, mp3, m4a or webm, up to 10 MB. A cloned voice is slow on a CPU: voicing a plan can take tens of minutes.</p>
+      </div>
+      {% endif %}
 
       {% if can_review %}
       {{ confirm('/api/gen/plans/' ~ plan.id ~ '/approve', 'Approve plan',

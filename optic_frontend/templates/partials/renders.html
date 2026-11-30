@@ -27,6 +27,7 @@
                         {% elif r.status == 'failed' %}chip-err
                         {% elif r.status == 'running' %}chip-warn
                         {% endif %}">{{ r.status }}</span>
+                    {% if r.format == 'webm_alpha' %}<span class="chip">Transparent WebM</span>{% endif %}
                     <span class="mono text-[10px] text-fg-2">{{ fmt(r.started_at or r.created_at) }}</span>
                 </div>
                 {% if r.status in ('running', 'done') %}
@@ -40,7 +41,7 @@
             {% if r.status == 'done' %}
             <a href="/api/renders/{{ r.id }}/download"
                class="btn btn-secondary btn-sm shrink-0">
-                Download
+                Download{% if r.format == 'webm_alpha' %} WebM{% endif %}
             </a>
             {% endif %}
         </li>
