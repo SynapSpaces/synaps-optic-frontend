@@ -345,6 +345,10 @@
         body:not(.keep-colour) .dot-err { background: var(--danger); }
         body:not(.keep-colour) .dot-info { background: var(--gray-600); }
 
+        /* A secondary button is the gray fill, and so is a card: on a card it takes the raised (white) fill,
+           or it reads as loose bold text instead of something to press. */
+        .card .btn-secondary:not(:hover), .panel-2 .btn-secondary:not(:hover) { background: var(--surface-raised); }
+
         .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         .skip { position: absolute; left: 16px; top: -48px; z-index: 100; padding: 10px 16px; border-radius: 999px;
                 background: var(--fill-strong); color: var(--on-fill); font: 500 13px/1 var(--font-sans); text-decoration: none; }
