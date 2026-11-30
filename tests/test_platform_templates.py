@@ -167,7 +167,7 @@ def test_module_page_lists_items_with_chips_and_filters(jinja_env):
     assert "Draft with the writer · done" in row and "2026-10-31 09:00" in row
     assert '<span class="chip">policy</span>' not in row
     # nav: both modules and Approvals, the current module active
-    assert '<a href="/m/knowledge" class="nav-link active">Knowledge</a>' in html
+    assert '<a href="/m/knowledge" class="nav-link active" aria-current="page">Knowledge</a>' in html
     assert '<a href="/m/marketing" class="nav-link ">Marketing</a>' in html
     assert 'href="/approvals"' in html
 
@@ -615,7 +615,7 @@ def test_ask_page_form_and_included_partial(jinja_env):
     # the partial is included, idle and empty
     assert 'id="platform-ask-runs"' in html and "No questions yet." in html and 'hx-trigger="every 3s"' not in html
     # nav: the module stays highlighted
-    assert '<a href="/m/knowledge" class="nav-link active">Knowledge</a>' in html
+    assert '<a href="/m/knowledge" class="nav-link active" aria-current="page">Knowledge</a>' in html
 
 
 def test_ask_page_lists_answers(jinja_env):
@@ -785,7 +785,7 @@ def test_approvals_empty_state_and_filters(jinja_env):
     assert '<a href="/approvals?show=ai_done" class="nav-link ">AI done</a>' in html
     assert '<a href="/approvals?show=all" class="nav-link ">All</a>' in html
     # nav: Approvals active, no module active
-    assert '<a href="/approvals" class="nav-link active">Approvals</a>' in html
+    assert '<a href="/approvals" class="nav-link active" aria-current="page">Approvals</a>' in html
     assert '<a href="/m/knowledge" class="nav-link ">Knowledge</a>' in html
 
 
@@ -958,7 +958,7 @@ def test_board_page_columns_in_status_order_with_counts(jinja_env):
         assert "Nothing here." in _column(html, s) and "/items/" not in _column(html, s)
     assert "Nothing here." not in draft
     # nav: the module stays highlighted; nothing confirms through the browser
-    assert '<a href="/m/knowledge" class="nav-link active">Knowledge</a>' in html
+    assert '<a href="/m/knowledge" class="nav-link active" aria-current="page">Knowledge</a>' in html
     assert "window.confirm" not in html and "hx-confirm" not in html and "hx-post" not in html
 
 
@@ -1032,7 +1032,7 @@ def test_people_page_empty_state(jinja_env):
     assert "One person per member of this workspace; members appear here as they join. Open a person to draft their onboarding checklist." in html
     assert '<a href="/m/hr" class="ss-meta hover:underline">' in html
     assert "No people yet. Members appear here as they join." in html and "/m/hr/items/" not in html
-    assert '<a href="/m/hr" class="nav-link active">People</a>' in html
+    assert '<a href="/m/hr" class="nav-link active" aria-current="page">People</a>' in html
     assert "window.confirm" not in html and "hx-" not in html.split("</nav>")[-1]
 
 
@@ -1130,7 +1130,7 @@ def test_ledger_page_months_categories_entries_and_imports(jinja_env):
     assert "Import 2026-10-31 (12 rows)" in row and "2026-10-31 09:00" in row
     assert '<div class="ss-meta">12 rows · 10 inserted · 2 skipped</div>' in row and "line 4: no amount" in row
     # the nav keeps the module active
-    assert '<a href="/m/accounting" class="nav-link active">Accounting</a>' in html
+    assert '<a href="/m/accounting" class="nav-link active" aria-current="page">Accounting</a>' in html
 
 
 def test_ledger_page_import_echo_and_month_without_rows(jinja_env):
@@ -1213,7 +1213,7 @@ def test_integrations_page_not_connected(jinja_env):
     assert "How to make the token: GitHub → Settings → Developer settings → Fine-grained tokens." in form
     assert "Contents and Pull requests, read-only; metadata read is added automatically." in form
     assert "window.confirm" not in html and "hx-confirm" not in html
-    assert '<a href="/m/dev" class="nav-link active">Dev</a>' in html
+    assert '<a href="/m/dev" class="nav-link active" aria-current="page">Dev</a>' in html
 
 
 def test_integrations_page_connected(jinja_env):
@@ -2304,7 +2304,7 @@ def test_base_styles_the_rendered_markdown(jinja_env):
 
 def test_nav_has_the_brief_link_after_approvals_and_runs_after_brief(jinja_env):
     html = jinja_env.get_template("platform/brief.html").render(**_brief_ctx([]))
-    assert '<a href="/brief" class="nav-link active">Brief</a>' in html
+    assert '<a href="/brief" class="nav-link active" aria-current="page">Brief</a>' in html
     assert '<a href="/approvals" class="nav-link ">Approvals</a>' in html
     assert '<a href="/runs" class="nav-link ">Runs</a>' in html
     assert '<a href="/m/knowledge" class="nav-link ">Knowledge</a>' in html
@@ -2316,19 +2316,19 @@ def test_nav_has_the_brief_link_after_approvals_and_runs_after_brief(jinja_env):
     # module pages still render, with Brief and Runs present but idle and the module active
     html = jinja_env.get_template("platform/module.html").render(**_module_ctx())
     assert '<a href="/brief" class="nav-link ">Brief</a>' in html and '<a href="/runs" class="nav-link ">Runs</a>' in html
-    assert '<a href="/m/knowledge" class="nav-link active">Knowledge</a>' in html
+    assert '<a href="/m/knowledge" class="nav-link active" aria-current="page">Knowledge</a>' in html
     html = jinja_env.get_template("platform/approvals.html").render(
         request=_Req("/approvals"), items=[], show="needs_you", is_owner=True, modules_nav=MODULES_NAV)
-    assert '<a href="/brief" class="nav-link ">Brief</a>' in html and '<a href="/approvals" class="nav-link active">Approvals</a>' in html
+    assert '<a href="/brief" class="nav-link ">Brief</a>' in html and '<a href="/approvals" class="nav-link active" aria-current="page">Approvals</a>' in html
     assert '<a href="/runs" class="nav-link ">Runs</a>' in html
     # the runs page lights Runs alone
     html = jinja_env.get_template("platform/runs.html").render(**_runs_ctx())
-    assert '<a href="/runs" class="nav-link active">Runs</a>' in html
+    assert '<a href="/runs" class="nav-link active" aria-current="page">Runs</a>' in html
     assert '<a href="/brief" class="nav-link ">Brief</a>' in html and '<a href="/approvals" class="nav-link ">Approvals</a>' in html
     assert '<a href="/m/knowledge" class="nav-link ">Knowledge</a>' in html
     # the inbox lights Inbox alone
     html = jinja_env.get_template("platform/inbox.html").render(**_inbox_ctx())
-    assert '<a href="/inbox" class="nav-link active">Inbox</a>' in html
+    assert '<a href="/inbox" class="nav-link active" aria-current="page">Inbox</a>' in html
     assert '<a href="/approvals" class="nav-link ">Approvals</a>' in html and '<a href="/runs" class="nav-link ">Runs</a>' in html
     assert '<a href="/m/knowledge" class="nav-link ">Knowledge</a>' in html
 

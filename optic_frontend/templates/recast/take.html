@@ -10,7 +10,7 @@
         {% if parent %} · over <a href="/recast/takes/{{ parent.id }}" class="text-fg-1 hover:underline">{{ parent.name }}</a>{% endif %}
         {% if reference %} · reference {{ reference.name or reference.id[:8] }}{% endif %}</p>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       {% include "partials/recast_gpu_pill.html" %}
       <form method="post" action="/api/recast/takes/{{ take.id }}/to_project">
         <button type="submit" {% if not take.final_key %}disabled title="finish the take first"{% endif %}

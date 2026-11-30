@@ -2,6 +2,15 @@
 
 The design system for every Synapspaces surface. Source of truth: the `design-system/` folder in this repo (tokens, fonts, icons, React components).
 
+> **2026-11-30: the app follows the Synaps design kit in `docs/design-kit/` (DESIGN.md, layout.html, fonts).** Where this
+> file and the kit disagree, the kit wins for app pages: `--fg-3` is #6b6b6b, a status is a word on the gray fill and
+> colour is for errors only (`--danger`), fields are 40px with a 1px line, the shell is a 56px top bar over a 220px
+> sidebar that becomes a strip at 860px, and the wordmark shows both words fully dark beside the shared Synaps mark.
+> Two owner decisions go beyond the kit: dark mode stays (the kit defines only light), and the editor keeps its
+> coloured timeline, tints and status chips (`keep-colour` on its body). The kit's classes (`vh`, `metric`, `fcard`,
+> `move`, `tlink`, `seg`, `filters`, `band`, `tbl-wrap`, `empty`, `progress`, `field`, `modal`, `drawer`, `toast`) are in
+> `base.html`; start a new screen from `docs/design-kit/layout.html`. Sections 7 to 9 below still describe the pages.
+>
 > Values were measured from the production marketing site. Two things are still open: the logo files (not supplied, so the brand name is set in type) and a confirmation that the production font is Geist.
 
 ---

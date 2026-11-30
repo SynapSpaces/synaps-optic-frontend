@@ -1,10 +1,10 @@
-{#- The Synapspaces logo, copied from synapspaces.com (header .brand): the three-node mark and the
-    lowercase name, then the product. `size` is the mark in px (22 on the main site). -#}
-{%- macro mark(size=22, cls="") -%}
-<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" class="{{ cls }}"><circle cx="7" cy="7" r="3.2"/><circle cx="21" cy="7" r="3.2"/><circle cx="14" cy="21" r="3.2"/><path d="M9.6 9.2 12 18.2M18.4 9.2 16 18.2M10.2 7h7.6"/></svg>
+{#- The shared Synaps mark and the wordmark (docs/design-kit/DESIGN.md section 2): a 24px line icon, then
+    "Synaps Optic" with both words fully dark. Replace the mark here if Optic gets its own. -#}
+{%- macro mark(size=24, cls="") -%}
+<svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="{{ cls }}"><path d="M14.997 5.783A8 8 0 0 1 19.922 14.313M16.925 19.504A8 8 0 0 1 7.075 19.504M4.078 14.313A8 8 0 0 1 9.003 5.783"/><circle cx="12" cy="5.2" r="2.4"/><circle cx="5.07" cy="17.2" r="2.4"/><circle cx="18.93" cy="17.2" r="2.4"/><circle cx="12" cy="13.2" r="2.4"/></svg>
 {%- endmacro -%}
 {%- macro wordmark(href="/projects", cls="") -%}
-<a href="{{ href }}" class="wordmark {{ cls }}" aria-label="Synaps Optic home">{{ mark() }}<span>Synaps</span><span class="wordmark-product">Optic</span></a>
+<a href="{{ href }}" class="wordmark {{ cls }}" aria-label="Synaps Optic, home">{{ mark() }}<span class="wordmark-name"><span>Synaps</span><span>Optic</span></span></a>
 {%- endmacro -%}
 
 {#- Light / dark switch: the moon shows in light mode, the sun in dark mode (base.html CSS). -#}

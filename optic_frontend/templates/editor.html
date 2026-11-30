@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% import "partials/brand.html" as brand %}
-{% block body_class %}h-screen overflow-hidden app-bg text-fg-1{% endblock %}
+{# keep-colour: the editor keeps the coloured status chips and tints the pages give up (base.html, design kit). #}
+{% block body_class %}h-screen overflow-hidden app-bg text-fg-1 keep-colour{% endblock %}
 
 {# ---------------- inline icon set (Lucide-style) ---------------- #}
 {% macro icon(name, cls="w-5 h-5") %}
