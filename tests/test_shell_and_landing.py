@@ -14,7 +14,7 @@ def test_signed_in_pages_get_the_sidebar_with_workspace_then_departments(jinja_e
     jinja_env.globals["modules_nav"] = NAV
     html = jinja_env.get_template("projects.html").render(request=_Req("/projects"), projects=[], is_owner=True)
     assert 'id="app-sidebar"' in html and "opticNav.toggle()" in html
-    assert '<a href="/projects" class="nav-link active">Projects</a>' in html
+    assert '<a href="/projects" class="nav-link active" aria-current="page">Projects</a>' in html
     order = [html.index(f'href="{h}"') for h in ("/projects", "/inbox", "/approvals", "/brief", "/runs", "/recast",
                                                  "/m/knowledge", "/m/marketing", "/pricing", "/admin/invites")]
     assert order == sorted(order)

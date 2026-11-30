@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#ffffff">
     <script>
         /* Theme: an explicit choice (localStorage "optic-theme") wins, otherwise the system setting.
@@ -27,7 +27,7 @@
         })();
     </script>
     <title>{% block title %}Synaps Optic{% endblock %}</title>
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%230d0d0d' stroke-width='2'%3E%3Ccircle cx='7' cy='7' r='3.2'/%3E%3Ccircle cx='21' cy='7' r='3.2'/%3E%3Ccircle cx='14' cy='21' r='3.2'/%3E%3Cpath d='M9.6 9.2 12 18.2M18.4 9.2 16 18.2M10.2 7h7.6'/%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230d0d0d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.997 5.783A8 8 0 0 1 19.922 14.313M16.925 19.504A8 8 0 0 1 7.075 19.504M4.078 14.313A8 8 0 0 1 9.003 5.783'/%3E%3Ccircle cx='12' cy='5.2' r='2.4'/%3E%3Ccircle cx='5.07' cy='17.2' r='2.4'/%3E%3Ccircle cx='18.93' cy='17.2' r='2.4'/%3E%3Ccircle cx='12' cy='13.2' r='2.4'/%3E%3C/svg%3E">
     {# App shell (installable web app, docs/DESIGN.md "App shell"): manifest + icons, iOS home-screen metas, and the
        service worker the backend serves at /sw.js. Registration is skipped off HTTPS/localhost and inside iframes. #}
     <link rel="manifest" href="/static/app/manifest.webmanifest">
@@ -46,6 +46,8 @@
     </script>
     {# Synapspaces design system (docs/DESIGN.md): tokens, Geist fonts and element defaults. #}
     <link rel="stylesheet" href="/static/ds/synapspaces.css">
+    {# Cyrillic and Vietnamese Geist (docs/design-kit/fonts): translated captions and pages are not only Latin. #}
+    <link rel="stylesheet" href="/static/ds/fonts-ext.css">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         /* Tailwind utilities read the same tokens, so templates can say bg-surface-card, text-fg-2,
@@ -168,11 +170,13 @@
         .chip-info { background: var(--status-info); }
         .tag { font: var(--type-tag); color: var(--fg-3); }
 
-        /* Fields: white, no border, 44px, radius 10. Add .on-page when the field sits on white. */
+        /* Fields (kit section 7): white, a 1px line, 40px, radius 10; the line darkens on focus. The
+           line is an inset shadow so a field keeps its size. `.on-page` is kept for older templates. */
         .input, .select, .textarea { width: 100%; box-sizing: border-box; border: 0; border-radius: var(--radius-md);
-            background: var(--surface-field); color: var(--fg-1); font: var(--type-body); padding: 0 14px; outline: 0;
+            background: var(--surface-field); color: var(--fg-1); font: 400 13px/1.4 var(--font-sans); padding: 0 14px; outline: 0;
+            box-shadow: inset 0 0 0 1px var(--border-default);
             transition: box-shadow var(--duration-fast) var(--ease-standard); }
-        .input, .select { height: var(--control-lg); }
+        .input, .select { height: var(--control-md); }
         .input-sm, .select-sm { height: var(--control-sm); font-size: 13px; padding: 0 12px; }
         .textarea { padding: 12px 14px; line-height: var(--lh-body); resize: vertical; }
         .on-page { box-shadow: inset 0 0 0 1px var(--border-default); }
@@ -247,35 +251,16 @@
 
         /* Site nav */
         .nav-link { display: inline-flex; align-items: center; height: var(--control-sm); padding: 0 14px; border-radius: var(--radius-pill);
-                    font: var(--type-body-strong); color: var(--fg-2); transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
+                    font: 500 13px/1 var(--font-sans); color: var(--fg-2); transition: background var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
         .nav-link:hover { color: var(--fg-1); background: var(--gray-50); }
         .nav-link.active { color: var(--fg-1); background: var(--gray-50); }
-        /* App shell: a 232px left sidebar beside the page. It can be hidden (a top bar with the menu button
-           takes its place); on a phone it is a drawer over the page. */
-        .app-shell { display: flex; min-height: 100vh; }
-        .app-main { flex: 1; min-width: 0; }
-        .sidebar { width: 232px; flex-shrink: 0; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; }
-        .sidebar .nav-link { display: flex; width: 100%; border-radius: var(--radius-input); padding: 0 10px; }
-        .side-heading { margin: 16px 0 6px; padding: 0 10px; font: var(--type-label); color: var(--fg-3); }
-        .sidebar-scrim { display: none; }
-        .app-topbar { display: none; }
-        @media (min-width: 768px) {
-            .nav-collapsed .sidebar { display: none; }
-            .nav-collapsed .app-topbar { display: flex; }
-        }
-        @media (max-width: 767px) {
-            .app-topbar { display: flex; }
-            .sidebar { position: fixed; z-index: 40; left: 0; transform: translateX(-100%); transition: transform var(--duration-fast) var(--ease-standard); }
-            .nav-open .sidebar { transform: none; }
-            .nav-open .sidebar-scrim { display: block; position: fixed; inset: 0; z-index: 35; background: rgba(0,0,0,.4); }
-        }
-        @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
-        /* Logo lockup: mark + name, 18px semibold; the product name follows at a word space
-           in the secondary gray, no divider. */
-        .wordmark { display: inline-flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600;
-                    letter-spacing: -0.01em; line-height: 1; color: var(--fg-1); text-decoration: none; }
+        /* Logo lockup (kit section 2): the 24px mark, then both words fully dark at 17px semibold with
+           a 0.28em gap. The product name is never grayed out. */
+        .wordmark { display: inline-flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600;
+                    letter-spacing: -0.01em; line-height: 1; color: var(--fg-1); text-decoration: none; white-space: nowrap; }
         .wordmark:hover { color: var(--fg-1); opacity: .8; }
-        .wordmark-product { margin-left: -4px; font-weight: 500; color: var(--fg-2); }
+        .wordmark svg { flex-shrink: 0; }
+        .wordmark-name { display: inline-flex; gap: .28em; }
 
         .theme-sun { display: none; }
         :root[data-theme="dark"] .theme-sun { display: block; }
@@ -328,6 +313,180 @@
         .md hr { border: 0; border-top: 1px solid var(--border-subtle); margin: 1rem 0; }
         .md img { max-width: 100%; height: auto; border-radius: var(--radius-sm); }
 
+        /* ---- Synaps design kit (docs/design-kit/DESIGN.md) ---------------------------------------
+           The kit's tokens and component classes, named as in Nexus so a screen can be moved between
+           the two codebases. Tokens the design system already defines are aliased, not repeated. */
+        :root {
+            --fg-3: #6b6b6b;           /* the kit's contrast fix: #8a8a8a fails AA for small text */
+            --input-placeholder: var(--fg-3);
+            --btn-primary-bg: var(--button-primary-bg);  --btn-primary-hover: var(--button-primary-bg-hover);
+            --btn-primary-fg: var(--button-primary-fg);
+            --btn-secondary-bg: var(--button-secondary-bg);  --btn-secondary-hover: var(--button-secondary-bg-hover);
+            --btn-secondary-fg: var(--button-secondary-fg);
+            --fill-strong: var(--ink);  --on-fill: var(--white);  --track: var(--gray-200);
+            --scale-1: var(--gray-300);  --scale-2: var(--gray-500);  --scale-3: var(--gray-600);  --scale-4: var(--ink);
+            --danger: #b42318;         /* errors only */
+            --scrim: rgba(13,13,13,.32);
+            --ease: var(--ease-standard);
+        }
+        :root[data-theme="dark"] { --fg-3: #8f8f8f; --danger: #f97066; --scrim: rgba(0,0,0,.6); }
+        .tone-light { --fg-3: #6b6b6b; }
+        /* Colour is for errors only (kit principle 1): outside the editor a status is a word on the
+           gray fill and a tint is the gray tile. The editor's body carries .keep-colour, so its
+           timeline and status chips inherit the coloured tokens from :root in both themes. */
+        body:not(.keep-colour) {
+            --status-ok: var(--surface-card);  --status-warn: var(--surface-card);
+            --status-err: var(--surface-card); --status-info: var(--surface-card);
+            --tint-blue: var(--gray-50);  --tint-sand: var(--gray-50);  --tint-sage: var(--gray-50);  --tint-lilac: var(--gray-50);
+        }
+        body:not(.keep-colour) .chip-err, body:not(.keep-colour) .status-err { color: var(--danger); }
+        body:not(.keep-colour) .dot-ok { background: var(--ink); }
+        body:not(.keep-colour) .dot-warn { background: var(--gray-500); }
+        body:not(.keep-colour) .dot-err { background: var(--danger); }
+        body:not(.keep-colour) .dot-info { background: var(--gray-600); }
+
+        .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        .skip { position: absolute; left: 16px; top: -48px; z-index: 100; padding: 10px 16px; border-radius: 999px;
+                background: var(--fill-strong); color: var(--on-fill); font: 500 13px/1 var(--font-sans); text-decoration: none; }
+        .skip:focus { top: 12px; color: var(--on-fill); }
+
+        /* Shell (kit section 6): a 56px top bar, a 220px sidebar under it, a 1040px page. The sidebar
+           can be hidden on a wide screen; at 860px and below it is a strip that scrolls sideways. */
+        .topbar { position: sticky; top: 0; z-index: 30; background: var(--surface-page); border-bottom: 1px solid var(--border-subtle);
+                  padding-top: env(safe-area-inset-top, 0px); }
+        .topbar-in { height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 24px; }
+        .top-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+        .shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+        .side { position: sticky; top: 56px; align-self: start; display: flex; flex-direction: column; gap: 2px; padding: 24px 16px;
+                height: calc(100vh - 56px); overflow-y: auto; border-right: 1px solid var(--border-subtle); }
+        .nav-group { margin: 14px 0 2px; padding: 6px 14px; font: 500 11px/1.4 var(--font-sans); letter-spacing: .02em; color: var(--fg-3); }
+        .side .nav-link { display: flex; justify-content: space-between; gap: 10px; width: 100%; flex-shrink: 0; white-space: nowrap; }
+        .side .nav-link:hover { background: transparent; }
+        .side .nav-link[aria-current="page"] { background: var(--surface-card); color: var(--fg-1); }
+        .nav-count { font: 400 11px/1 var(--font-sans); color: var(--fg-3); }
+        .side-foot { margin-top: auto; padding: 24px 14px 0; font: 400 11px/1.5 var(--font-sans); color: var(--fg-2); }
+        .main { min-width: 0; }
+        .nav-collapsed .shell { grid-template-columns: minmax(0, 1fr); }
+        .nav-collapsed .side { display: none; }
+        @media (max-width: 860px) {
+            .shell, .nav-collapsed .shell { grid-template-columns: minmax(0, 1fr); }
+            .side, .nav-collapsed .side { top: calc(56px + env(safe-area-inset-top, 0px)); z-index: 15; display: flex; flex-direction: row; gap: 4px;
+                    height: auto; padding: 8px 16px; overflow-x: auto; overflow-y: hidden; background: var(--surface-page);
+                    border-right: none; border-bottom: 1px solid var(--border-subtle); }
+            .nav-group, .side-foot, .nav-toggle { display: none; }
+            .side .nav-link { width: auto; }
+            .topbar-in { padding: 0 16px; }
+        }
+
+        /* Type and sections */
+        .vh { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); column-gap: 56px; row-gap: 16px;
+              align-items: end; margin-bottom: 40px; }
+        .vh h1 { margin: 0; font: 500 36px/1.1 var(--font-sans); letter-spacing: -.02em; }
+        .vh p { margin: 0; max-width: 520px; font: 400 15px/1.65 var(--font-sans); color: var(--fg-2); }
+        @media (max-width: 860px) { .vh h1 { font-size: 30px; } }
+        /* Every inner page already opens with an h1 and one sentence. The sentence takes the kit's page
+           intro type (15/1.65, 520px) where it follows the title; the two stay stacked, not side by side. */
+        h1.ss-h2 + p.ss-body { max-width: 520px; font: 400 15px/1.65 var(--font-sans); color: var(--fg-2); }
+        @media (max-width: 860px) { h1.ss-h2 { font-size: 30px; } }
+        .h-title { margin: 0; font: 500 18px/1.35 var(--font-sans); letter-spacing: -.01em; }
+        .caption { margin: 0; font: 400 12.5px/1.6 var(--font-sans); color: var(--fg-2); }
+        .kicker { font: 400 11px/1.4 var(--font-sans); color: var(--fg-2); }
+        .band { margin-top: 64px; padding-top: 40px; border-top: 1px solid var(--border-subtle); }
+        .sec-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 24px; }
+        .sec-head > div:first-child { display: flex; flex-direction: column; gap: 4px; }
+        .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .tlink { display: inline-flex; align-items: center; gap: 2px; padding: 0; border: none; background: none;
+                 font: 500 12px/1.4 var(--font-sans); color: var(--fg-1); cursor: pointer; white-space: nowrap; text-decoration: none;
+                 transition: color 120ms var(--ease); }
+        .tlink:hover { color: var(--fg-2); }
+        .seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--surface-card); flex-shrink: 0; }
+        .seg button, .seg a { display: inline-flex; align-items: center; justify-content: center; height: 30px; min-width: 40px; padding: 0 14px;
+                 border: none; border-radius: 999px; background: transparent; font: 500 12px/1 var(--font-sans); color: var(--fg-2); cursor: pointer;
+                 transition: background 120ms var(--ease), color 120ms var(--ease); }
+        .seg button:hover, .seg a:hover { color: var(--fg-1); }
+        .seg [aria-pressed="true"], .seg [aria-current="true"] { background: var(--fill-strong); color: var(--on-fill); }
+        /* `.filter` alone is a Tailwind utility, so the kit's filter pill only exists inside .filters. */
+        .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+        .filters > .filter { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 14px; border: none; border-radius: 999px;
+                 background: var(--surface-card); font: 500 12px/1 var(--font-sans); color: var(--fg-1); cursor: pointer; text-decoration: none; }
+        .filters > .filter span { font-weight: 400; color: var(--fg-3); }
+        .filters > .filter[aria-pressed="true"], .filters > .filter[aria-current="true"] { background: var(--fill-strong); color: var(--on-fill); }
+        .filters > .filter[aria-pressed="true"] span, .filters > .filter[aria-current="true"] span { color: var(--on-fill); opacity: .6; }
+
+        /* Metrics */
+        .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 20px; }
+        .metric { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-height: 136px; padding: 22px 24px 24px;
+                  border-radius: 16px; background: var(--surface-card); }
+        .metric-label { font: 400 12px/1.4 var(--font-sans); color: var(--fg-2); }
+        .metric-value { font: 500 32px/1.1 var(--font-sans); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+        .metric-note { display: block; margin-top: 6px; font: 400 12.5px/1.5 var(--font-sans); color: var(--fg-2); }
+        .xm-up .metric-value::after { content: "\2191"; margin-left: 8px; font-size: .6em; vertical-align: .25em; color: var(--fg-2); }
+        .xm-down .metric-value::after { content: "\2193"; margin-left: 8px; font-size: .6em; vertical-align: .25em; color: var(--fg-2); }
+        .xm-alert { box-shadow: inset 3px 0 0 var(--fg-1); }
+        .xm-none .metric-value { color: var(--fg-3); }
+
+        /* Card with rows, list rows, tables */
+        .fcard { width: 100%; overflow: hidden; border-radius: 16px; background: var(--surface-raised); border: 1px solid var(--border-subtle); }
+        .fcard-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 24px; }
+        .fcard-title { margin: 2px 0 0; font: 500 16px/1.4 var(--font-sans); }
+        .move { display: flex; align-items: center; gap: 20px; padding: 18px 24px; border-top: 1px solid var(--border-subtle); }
+        .move-main { flex: 1; min-width: 0; }
+        .move-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+        .move-title { font: 500 14px/1.4 var(--font-sans); }
+        .move-body { margin-top: 2px; font: 400 12.5px/1.6 var(--font-sans); color: var(--fg-2); }
+        .move-actions { display: flex; align-items: center; gap: 14px; flex-shrink: 0; }
+        .listrow { display: flex; align-items: center; gap: 20px; padding: 18px 0; border-top: 1px solid var(--border-default); }
+        .tbl-wrap { overflow-x: auto; position: relative; }
+        .tbl-wrap table { width: 100%; min-width: 780px; border-collapse: collapse; }
+        .tbl-wrap th { padding: 0 16px 12px 0; border-bottom: 1px solid var(--border-default); font: 400 12px/1.4 var(--font-sans);
+                       color: var(--fg-2); text-align: left; white-space: nowrap; }
+        .tbl-wrap td { padding: 18px 16px 18px 0; border-bottom: 1px solid var(--border-default); vertical-align: top; font: 400 13px/1.5 var(--font-sans); }
+        .tbl-wrap th.num, .tbl-wrap td.num { text-align: right; }
+        .tbl-wrap td:last-child, .tbl-wrap th:last-child { padding-right: 0; }
+        .cell-title { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font: 500 14px/1.4 var(--font-sans); }
+        .cell-sub { font: 400 12px/1.5 var(--font-sans); color: var(--fg-2); }
+        .cell-actions { display: flex; align-items: center; justify-content: flex-end; gap: 14px; white-space: nowrap; }
+        .empty { padding: 32px 0; font: 400 13px/1.6 var(--font-sans); color: var(--fg-2); }
+        @media (max-width: 860px) { .move { flex-wrap: wrap; padding: 16px 20px; } .fcard-head { padding: 18px 20px; } }
+
+        /* Progress, forms, errors */
+        .progress-label { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 12px; font: 400 12px/1.4 var(--font-sans); color: var(--fg-2); }
+        .progress-label strong { font-weight: 500; color: var(--fg-1); }
+        .progress { display: flex; height: 3px; border-radius: 999px; background: var(--track); }
+        .progress span { border-radius: 999px; background: var(--fill-strong); }
+        .field { display: flex; flex-direction: column; gap: 6px; }
+        .field > .field-label { margin-bottom: 0; }
+        .field-hint { font-weight: 400; color: var(--fg-2); }
+        .input[aria-invalid="true"], .select[aria-invalid="true"], .textarea[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--danger); }
+        .err-text { font: 400 12px/1.5 var(--font-sans); color: var(--danger); }
+
+        /* Overlays: dialog, drawer, toast */
+        .scrim { position: fixed; inset: 0; z-index: 55; background: var(--scrim); animation: kit-fade-in 160ms var(--ease); }
+        .modal { position: fixed; left: 50%; top: 50%; z-index: 60; display: flex; flex-direction: column; gap: 16px; width: min(580px, calc(100vw - 32px));
+                 max-height: calc(100vh - 48px); overflow: auto; padding: 28px; border-radius: 16px; background: var(--surface-raised);
+                 box-shadow: var(--shadow-float); transform: translate(-50%, -50%); }
+        .modal-wide { width: min(880px, calc(100vw - 32px)); }
+        .modal h2 { margin: 0; font: 500 18px/1.35 var(--font-sans); letter-spacing: -.01em; }
+        .modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: 16px; }
+        .drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 60; display: flex; flex-direction: column; gap: 24px; width: min(680px, 100vw);
+                  overflow-y: auto; padding: calc(24px + env(safe-area-inset-top, 0px)) 28px calc(32px + env(safe-area-inset-bottom, 0px));
+                  background: var(--surface-raised); box-shadow: var(--shadow-float); animation: kit-drawer-in 200ms var(--ease); }
+        .drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+        .drawer-title { margin: 4px 0 0; font: 500 22px/1.25 var(--font-sans); letter-spacing: -.02em; }
+        .drawer-value { font: 500 36px/1.1 var(--font-sans); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+        .drawer-sec { display: flex; flex-direction: column; gap: 6px; }
+        .modal:focus, .drawer:focus { outline: none; }
+        .toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 70; display: flex; align-items: center; gap: 8px;
+                 max-width: calc(100vw - 32px); height: 44px; padding: 0 6px 0 20px; border-radius: 999px; background: var(--fill-strong);
+                 color: var(--on-fill); font: 400 13px/1 var(--font-sans); transform: translateX(-50%); animation: kit-toast-in 200ms var(--ease); }
+        .toast button { height: 32px; padding: 0 12px; border: none; border-radius: 999px; background: transparent; color: var(--on-fill);
+                        opacity: .65; font: 500 13px/1 var(--font-sans); cursor: pointer; }
+        .toast button:hover { opacity: 1; }
+        @keyframes kit-fade-in { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes kit-drawer-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+        @keyframes kit-toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
         [hidden] { display: none !important; }
     </style>
 </head>
@@ -336,8 +495,9 @@
 {# A page for signed-out visitors (landing, sign-in, the plans page without a session) sets
    `public_page = true` at its top: it gets a plain top bar instead of the app's sidebar. #}
 {% if public_page %}
-    <header class="sticky top-0 z-30 panel border-b hairline">
-        <nav class="mx-auto max-w-wide px-6 md:px-10 h-nav flex items-center justify-between">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="topbar">
+        <nav class="mx-auto max-w-wide px-6 md:px-10 h-nav flex items-center justify-between" aria-label="Main navigation">
             {{ brand.wordmark(href="/") }}
             <ul class="flex items-center gap-1">
                 <li><a href="/pricing" class="nav-link {% if request.url.path.startswith('/pricing') %}active{% endif %}">Plans</a></li>
@@ -350,77 +510,62 @@
             </ul>
         </nav>
     </header>
-    <main class="{{ self.container_class() }}">
+    <main id="main" class="{{ self.container_class() }}">
         {{ self.content() }}
     </main>
 {% else %}
+{# The current page gets aria-current="page" as well as the .active class (kit section 10: a state is
+   never only a visual style). #}
 {% macro side_link(href, label, prefix=None) -%}
-<li><a href="{{ href }}" class="nav-link {% if request.url.path.startswith(prefix or href) %}active{% endif %}">{{ label }}</a></li>
+{% set here = request.url.path.startswith(prefix or href) %}<a href="{{ href }}" class="nav-link {% if here %}active{% endif %}"{% if here %} aria-current="page"{% endif %}>{{ label }}</a>
 {%- endmacro %}
-<div class="app-shell">
-    <aside id="app-sidebar" class="sidebar panel border-r hairline" aria-label="Main navigation">
-        <div class="h-nav shrink-0 flex items-center justify-between gap-2 px-4">
-            {{ brand.wordmark() }}
-            <button type="button" class="icon-btn" onclick="opticNav.toggle()" title="Hide the sidebar" aria-label="Hide the sidebar" aria-controls="app-sidebar">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-            </button>
-        </div>
-        <nav class="flex-1 overflow-y-auto px-2 pb-4">
-            <p class="side-heading">Workspace</p>
-            <ul class="space-y-0.5">
-                {{ side_link("/projects", "Projects") }}
-                {{ side_link("/inbox", "Inbox") }}
-                {{ side_link("/approvals", "Approvals") }}
-                {{ side_link("/brief", "Brief") }}
-                {{ side_link("/runs", "Runs") }}
-                {{ side_link("/recast", "Recast") }}
-            </ul>
-            {# Platform modules (backend platform_routes.py): `modules_nav` is a Jinja global there; the
-               `or []` keeps every page rendering where it is not set (tests, other hosts). #}
-            {% if modules_nav %}
-            <p class="side-heading">Departments</p>
-            <ul class="space-y-0.5">
-                {% for slug, label in (modules_nav or []) %}
-                {{ side_link("/m/" ~ slug, label) }}
-                {% endfor %}
-            </ul>
-            {% endif %}
-            <p class="side-heading">Account</p>
-            <ul class="space-y-0.5">
-                {{ side_link("/pricing", "Plans") }}
-                {% if is_owner %}
-                {{ side_link("/admin/invites", "Invites", "/admin") }}
-                {% endif %}
-            </ul>
-        </nav>
-        <div class="shrink-0 px-3 py-3 border-t hairline">{{ brand.theme_toggle() }}</div>
-    </aside>
-    <div class="sidebar-scrim" onclick="opticNav.close()" aria-hidden="true"></div>
-    <div class="app-main">
-        <header class="app-topbar sticky top-0 z-20 panel border-b hairline h-nav items-center gap-3 px-4">
-            <button type="button" class="icon-btn" onclick="opticNav.toggle()" title="Show the menu" aria-label="Show the menu" aria-controls="app-sidebar">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-            </button>
-            {{ brand.wordmark() }}
-        </header>
-        <main class="{% block container_class %}mx-auto max-w-container px-6 md:px-10 py-16{% endblock %}">
-            {% block content %}{% endblock %}
-        </main>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+    <div class="topbar-in">
+        <button type="button" class="icon-btn nav-toggle" onclick="opticNav.toggle()" title="Show or hide the menu" aria-label="Show or hide the menu" aria-controls="app-sidebar">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        {{ brand.wordmark() }}
+        {# A page puts at most one secondary and one primary button here (kit section 6). #}
+        <div class="top-right">{% block top_actions %}{% endblock %}{{ brand.theme_toggle() }}</div>
     </div>
+</header>
+<div class="shell">
+    <nav id="app-sidebar" class="side" aria-label="Main navigation">
+        <div class="nav-group" role="presentation" style="margin-top:0">Workspace</div>
+        {{ side_link("/projects", "Projects") }}
+        {{ side_link("/inbox", "Inbox") }}
+        {{ side_link("/approvals", "Approvals") }}
+        {{ side_link("/brief", "Brief") }}
+        {{ side_link("/runs", "Runs") }}
+        {{ side_link("/recast", "Recast") }}
+        {# Platform modules (backend platform_routes.py): `modules_nav` is a Jinja global there; the
+           `or []` keeps every page rendering where it is not set (tests, other hosts). #}
+        {% if modules_nav %}
+        <div class="nav-group" role="presentation">Departments</div>
+        {% for slug, label in (modules_nav or []) %}
+        {{ side_link("/m/" ~ slug, label) }}
+        {% endfor %}
+        {% endif %}
+        <div class="nav-group" role="presentation">Account</div>
+        {{ side_link("/pricing", "Plans") }}
+        {% if is_owner %}
+        {{ side_link("/admin/invites", "Invites", "/admin") }}
+        {% endif %}
+    </nav>
+    <main id="main" class="main {% block container_class %}mx-auto w-full max-w-[1120px] px-5 md:px-10 pt-8 md:pt-14 pb-24{% endblock %}">
+        {% block content %}{% endblock %}
+    </main>
 </div>
 <script>
-    // Sidebar: hidden or shown on a wide screen (remembered), a drawer over the page on a phone.
+    // Sidebar: hidden or shown on a wide screen (remembered). At 860px and below it is always the strip.
     window.opticNav = {
         toggle: function () {
-            var root = document.documentElement;
-            if (window.matchMedia("(max-width: 767px)").matches) { root.classList.toggle("nav-open"); return; }
-            var on = root.classList.toggle("nav-collapsed");
+            var on = document.documentElement.classList.toggle("nav-collapsed");
             try { localStorage.setItem("optic.nav", on ? "collapsed" : "open"); } catch (e) {}
-        },
-        close: function () { document.documentElement.classList.remove("nav-open"); }
+        }
     };
     try { if (localStorage.getItem("optic.nav") === "collapsed") document.documentElement.classList.add("nav-collapsed"); } catch (e) {}
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape") opticNav.close(); });
 </script>
 {% endif %}
 {% endblock %}

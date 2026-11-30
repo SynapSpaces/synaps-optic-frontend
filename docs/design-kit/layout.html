@@ -1,0 +1,434 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Overview · Synaps Optic</title>
+<!-- Starter layout for Optic, built only from the Synaps design system (DESIGN.md). Content is placeholder: replace it. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230d0d0d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.997 5.783A8 8 0 0 1 19.922 14.313M16.925 19.504A8 8 0 0 1 7.075 19.504M4.078 14.313A8 8 0 0 1 9.003 5.783'/%3E%3Ccircle cx='12' cy='5.2' r='2.4'/%3E%3Ccircle cx='5.07' cy='17.2' r='2.4'/%3E%3Ccircle cx='18.93' cy='17.2' r='2.4'/%3E%3Ccircle cx='12' cy='13.2' r='2.4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* ---- Tokens (DESIGN.md section 3). Build everything from these. ---- */
+:root{
+  color-scheme:light;
+  --font-sans:'Geist',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --surface-page:#ffffff;--surface-card:#f5f5f5;--surface-raised:#ffffff;
+  --fg-1:#0d0d0d;--fg-2:#5d5d5d;--fg-3:#6b6b6b;
+  --border-subtle:#ededed;--border-default:#e5e5e5;
+  --btn-primary-bg:#0d0d0d;--btn-primary-hover:#2b2b2b;--btn-primary-fg:#ffffff;
+  --btn-secondary-bg:#f5f5f5;--btn-secondary-hover:#ebebeb;--btn-secondary-fg:#0d0d0d;
+  --fill-strong:#0d0d0d;--on-fill:#ffffff;--track:#e5e5e5;
+  --scale-1:#d4d4d4;--scale-2:#8a8a8a;--scale-3:#5d5d5d;--scale-4:#0d0d0d;
+  --danger:#b42318;
+  --shadow-float:0 20px 60px rgba(13,13,13,.11);--scrim:rgba(13,13,13,.32);
+  --ease:cubic-bezier(.2,0,0,1);
+}
+
+/* ---- Base ---- */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+body{margin:0;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);font-family:var(--font-sans);font-size:14px;line-height:1.55;color:var(--fg-1);background:var(--surface-page)}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--fg-1);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:16px;top:-48px;z-index:100;padding:10px 16px;border-radius:999px;background:var(--fill-strong);color:var(--on-fill);font:500 13px/1 var(--font-sans);text-decoration:none}
+.skip:focus{top:12px}
+
+/* ---- Shell (DESIGN.md section 6) ---- */
+.topbar{position:sticky;top:0;z-index:20;background:var(--surface-page);border-bottom:1px solid var(--border-subtle)}
+.topbar-in{height:56px;display:flex;align-items:center;gap:16px;padding:0 24px}
+.brand{display:inline-flex;align-items:center;gap:10px;font-size:17px;font-weight:600;letter-spacing:-.01em;color:var(--fg-1);text-decoration:none;line-height:1;white-space:nowrap}
+.brand svg{width:24px;height:24px;flex-shrink:0}
+.brand-name{display:inline-flex;gap:.28em}
+.top-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+.shell{display:grid;grid-template-columns:220px minmax(0,1fr)}
+.side{position:sticky;top:56px;align-self:start;display:flex;flex-direction:column;gap:2px;padding:24px 16px;min-height:calc(100vh - 56px);border-right:1px solid var(--border-subtle)}
+.nav-group{margin:14px 0 2px;padding:6px 14px;font:500 11px/1.4 var(--font-sans);letter-spacing:.02em;color:var(--fg-3)}
+.nav-link{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;height:36px;padding:0 14px;border-radius:999px;font:500 13px/1 var(--font-sans);color:var(--fg-2);text-decoration:none;white-space:nowrap;transition:background 120ms var(--ease),color 120ms var(--ease)}
+.nav-link:hover{color:var(--fg-1)}
+.nav-link[aria-current="page"]{background:var(--surface-card);color:var(--fg-1)}
+.nav-count{font:400 11px/1 var(--font-sans);color:var(--fg-3)}
+.side-foot{margin-top:auto;padding:24px 14px 0;font:400 11px/1.5 var(--font-sans);color:var(--fg-2)}
+.main{min-width:0;padding:56px 40px 100px}
+.main-in{max-width:1040px;margin:0 auto}
+
+/* ---- Type and sections ---- */
+.vh{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));column-gap:56px;row-gap:16px;align-items:end;margin-bottom:40px}
+.vh h1{margin:0;font:500 36px/1.1 var(--font-sans);letter-spacing:-.02em}
+.vh p{margin:0;max-width:520px;font:400 15px/1.65 var(--font-sans);color:var(--fg-2)}
+.h-title{margin:0;font:500 18px/1.35 var(--font-sans);letter-spacing:-.01em}
+.caption{margin:0;font:400 12.5px/1.6 var(--font-sans);color:var(--fg-2)}
+.band{margin-top:64px;padding-top:40px;border-top:1px solid var(--border-subtle)}
+.sec-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:24px}
+.sec-head > div:first-child{display:flex;flex-direction:column;gap:4px}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mt-20{margin-top:20px}
+
+/* ---- Controls ---- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 20px;border:none;border-radius:999px;font:500 14px/1 var(--font-sans);white-space:nowrap;cursor:pointer;flex-shrink:0;text-decoration:none;transition:background 120ms var(--ease),transform 120ms var(--ease)}
+.btn:active{transform:scale(.98)}
+.btn-sm{height:36px;padding:0 16px;font-size:12px}
+.btn-primary{background:var(--btn-primary-bg);color:var(--btn-primary-fg)}
+.btn-primary:hover{background:var(--btn-primary-hover)}
+.btn-secondary{background:var(--btn-secondary-bg);color:var(--btn-secondary-fg)}
+.btn-secondary:hover{background:var(--btn-secondary-hover)}
+.tlink{display:inline-flex;align-items:center;gap:2px;padding:0;border:none;background:none;font:500 12px/1.4 var(--font-sans);color:var(--fg-1);cursor:pointer;white-space:nowrap;text-decoration:none;transition:color 120ms var(--ease)}
+.tlink:hover{color:var(--fg-2)}
+.chip{display:inline-flex;align-items:center;height:27px;padding:0 12px;border-radius:999px;background:var(--surface-card);font:400 11px/1 var(--font-sans);color:var(--fg-1);white-space:nowrap}
+.tag{font:400 10px/1.2 var(--font-sans);color:var(--fg-3);white-space:nowrap}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--surface-card);flex-shrink:0}
+.seg button{height:30px;min-width:40px;padding:0 14px;border:none;border-radius:999px;background:transparent;font:500 12px/1 var(--font-sans);color:var(--fg-2);cursor:pointer;transition:background 120ms var(--ease),color 120ms var(--ease)}
+.seg button:hover{color:var(--fg-1)}
+.seg button[aria-pressed="true"]{background:var(--fill-strong);color:var(--on-fill)}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+.filter{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 14px;border:none;border-radius:999px;background:var(--surface-card);font:500 12px/1 var(--font-sans);color:var(--fg-1);cursor:pointer}
+.filter span{font-weight:400;color:var(--fg-3)}
+.filter[aria-pressed="true"]{background:var(--fill-strong);color:var(--on-fill)}
+.filter[aria-pressed="true"] span{color:var(--on-fill);opacity:.6}
+
+/* ---- Metrics ---- */
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:20px}
+.metric{display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-height:136px;padding:22px 24px 24px;border-radius:16px;background:var(--surface-card)}
+.metric-label{font:400 12px/1.4 var(--font-sans);color:var(--fg-2)}
+.metric-value{font:500 32px/1.1 var(--font-sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.metric-note{margin-top:6px;font:400 12.5px/1.5 var(--font-sans);color:var(--fg-2)}
+.xm-up .metric-value::after{content:"\2191";margin-left:8px;font-size:.6em;vertical-align:.25em;color:var(--fg-2)}
+.xm-down .metric-value::after{content:"\2193";margin-left:8px;font-size:.6em;vertical-align:.25em;color:var(--fg-2)}
+.xm-alert{box-shadow:inset 3px 0 0 var(--fg-1)}
+.xm-none .metric-value{color:var(--fg-3)}
+
+/* ---- Card with rows ---- */
+.fcard{width:100%;overflow:hidden;border-radius:16px;background:var(--surface-raised);border:1px solid var(--border-subtle)}
+.fcard-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px}
+.kicker{font:400 11px/1.4 var(--font-sans);color:var(--fg-2)}
+.fcard-title{margin:2px 0 0;font:500 16px/1.4 var(--font-sans)}
+.move{display:flex;align-items:center;gap:20px;padding:18px 24px;border-top:1px solid var(--border-subtle)}
+.move-main{flex:1;min-width:0}
+.move-top{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px}
+.move-title{font:500 14px/1.4 var(--font-sans)}
+.move-body{margin-top:2px;font:400 12.5px/1.6 var(--font-sans);color:var(--fg-2)}
+.move-actions{display:flex;align-items:center;gap:14px;flex-shrink:0}
+
+/* ---- Chart tile ---- */
+.chart-tile{padding:28px 28px 20px;border-radius:16px;background:var(--surface-card)}
+.chart-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px 24px;margin-bottom:12px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font:400 12px/1.4 var(--font-sans);color:var(--fg-2)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{display:inline-block;width:16px;height:0;border-top:2px solid var(--fill-strong)}
+.legend i.base{border-top:1.5px dashed var(--fg-3)}
+.chart-scroll{overflow-x:auto;position:relative}
+.chart-scroll svg{display:block;width:100%;min-width:600px;height:auto}
+.ch-grid{stroke:var(--border-default);stroke-width:1}
+.ch-label{fill:var(--fg-3);font:400 11px var(--font-sans)}
+.ch-line{fill:none;stroke:var(--fill-strong);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.ch-base{fill:none;stroke:var(--fg-3);stroke-width:1.5;stroke-dasharray:4 5}
+.ch-dot{fill:var(--fill-strong)}
+
+/* ---- Ordered scale (aging, severity) ---- */
+.scale{display:flex;gap:6px;height:10px;margin-bottom:20px}
+.scale span{border-radius:999px;min-width:6px}
+.scale-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:20px}
+.scale-key{display:flex;align-items:center;gap:8px;font:400 12px/1.4 var(--font-sans);color:var(--fg-2)}
+.scale-key i{width:8px;height:8px;border-radius:2px;flex-shrink:0}
+.scale-val{margin-top:6px;font:500 22px/1.25 var(--font-sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+
+/* ---- Table ---- */
+.tbl-wrap{overflow-x:auto;position:relative}
+table{width:100%;min-width:780px;border-collapse:collapse}
+th{padding:0 16px 12px 0;border-bottom:1px solid var(--border-default);font:400 12px/1.4 var(--font-sans);color:var(--fg-2);text-align:left;white-space:nowrap}
+td{padding:18px 16px 18px 0;border-bottom:1px solid var(--border-default);vertical-align:top;font:400 13px/1.5 var(--font-sans)}
+th.num,td.num{text-align:right}
+td:last-child,th:last-child{padding-right:0}
+.cell-title{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font:500 14px/1.4 var(--font-sans)}
+.cell-sub{font:400 12px/1.5 var(--font-sans);color:var(--fg-2)}
+.cell-actions{display:flex;align-items:center;justify-content:flex-end;gap:14px;white-space:nowrap}
+.empty{padding:32px 0;font:400 13px/1.6 var(--font-sans);color:var(--fg-2)}
+
+/* ---- Progress ---- */
+.progress-label{display:flex;justify-content:space-between;gap:16px;margin-bottom:12px;font:400 12px/1.4 var(--font-sans);color:var(--fg-2)}
+.progress-label strong{font-weight:500;color:var(--fg-1)}
+.progress{display:flex;height:3px;border-radius:999px;background:var(--track)}
+.progress span{border-radius:999px;background:var(--fill-strong)}
+
+/* ---- Forms ---- */
+.field{display:flex;flex-direction:column;gap:6px}
+.field-label{font:500 12px/1.4 var(--font-sans);color:var(--fg-1)}
+.field-hint{font-weight:400;color:var(--fg-2)}
+.input{width:100%;min-width:0;height:40px;padding:0 14px;border:1px solid var(--border-default);border-radius:10px;background:var(--surface-raised);font:400 13px/1.4 var(--font-sans);color:var(--fg-1);outline:none;transition:border-color 120ms var(--ease)}
+.input:focus{border-color:var(--fg-1)}
+.input[aria-invalid="true"]{border-color:var(--danger)}
+.textarea{height:auto;min-height:110px;padding:12px 14px;resize:vertical}
+.err-text{font:400 12px/1.5 var(--font-sans);color:var(--danger)}
+
+/* ---- Overlays: dialog, drawer, toast ---- */
+.scrim{position:fixed;inset:0;z-index:55;background:var(--scrim);animation:fade-in 160ms var(--ease)}
+.modal{position:fixed;left:50%;top:50%;z-index:60;display:flex;flex-direction:column;gap:16px;width:min(580px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;padding:28px;border-radius:16px;background:var(--surface-raised);box-shadow:var(--shadow-float);transform:translate(-50%,-50%)}
+.modal h2{margin:0;font:500 18px/1.35 var(--font-sans);letter-spacing:-.01em}
+.modal-foot{display:flex;align-items:center;justify-content:flex-end;gap:16px}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:60;display:flex;flex-direction:column;gap:24px;width:min(680px,100vw);overflow-y:auto;padding:calc(24px + env(safe-area-inset-top,0px)) 28px calc(32px + env(safe-area-inset-bottom,0px));background:var(--surface-raised);box-shadow:var(--shadow-float);animation:drawer-in 200ms var(--ease)}
+.drawer-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.drawer-title{margin:4px 0 0;font:500 22px/1.25 var(--font-sans);letter-spacing:-.02em}
+.drawer-value{font:500 36px/1.1 var(--font-sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.drawer-sec{display:flex;flex-direction:column;gap:6px}
+.drawer table{min-width:0}
+.mono{font-family:var(--font-mono);font-size:12px}
+.modal:focus,.drawer:focus{outline:none}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:70;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px);height:44px;padding:0 6px 0 20px;border-radius:999px;background:var(--fill-strong);color:var(--on-fill);font:400 13px/1 var(--font-sans);transform:translateX(-50%);animation:toast-in 200ms var(--ease)}
+.toast button{height:32px;padding:0 12px;border:none;border-radius:999px;background:transparent;color:var(--on-fill);opacity:.65;font:500 13px/1 var(--font-sans);cursor:pointer}
+.toast button:hover{opacity:1}
+[hidden]{display:none!important}
+@keyframes fade-in{from{opacity:0}to{opacity:1}}
+@keyframes drawer-in{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+/* ---- Phones and narrow windows ---- */
+@media (max-width:860px){
+  .shell{grid-template-columns:minmax(0,1fr)}
+  .side{position:sticky;top:56px;z-index:15;flex-direction:row;gap:4px;min-height:0;padding:8px 16px;overflow-x:auto;background:var(--surface-page);border-right:none;border-bottom:1px solid var(--border-subtle)}
+  .nav-group,.side-foot{display:none}
+  .nav-link{width:auto}
+  .main{padding:32px 20px 96px}
+  .vh h1{font-size:30px}
+  .move{flex-wrap:wrap;padding:16px 20px}
+  .fcard-head{padding:18px 20px}
+  .chart-tile{padding:20px 16px 12px}
+  .top-right .btn-secondary{display:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="#" aria-label="Synaps Optic, home">
+      <!-- Shared Synaps mark. Replace with Optic's own mark if it gets one. Stroke stays --fg-1. -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.997 5.783A8 8 0 0 1 19.922 14.313M16.925 19.504A8 8 0 0 1 7.075 19.504M4.078 14.313A8 8 0 0 1 9.003 5.783"/><circle cx="12" cy="5.2" r="2.4"/><circle cx="5.07" cy="17.2" r="2.4"/><circle cx="18.93" cy="17.2" r="2.4"/><circle cx="12" cy="13.2" r="2.4"/></svg>
+      <span class="brand-name"><span>Synaps</span><span>Optic</span></span>
+    </a>
+    <div class="top-right">
+      <button class="btn btn-secondary btn-sm" type="button" data-open="dialog">Invite</button>
+      <button class="btn btn-primary btn-sm" type="button" data-open="dialog">New item</button>
+    </div>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side" aria-label="Main">
+    <a class="nav-link" href="#" aria-current="page">Overview</a>
+    <a class="nav-link" href="#">Needs review <span class="nav-count">7</span></a>
+    <div class="nav-group" role="presentation">Work</div>
+    <a class="nav-link" href="#">Items</a>
+    <a class="nav-link" href="#">Reports</a>
+    <a class="nav-link" href="#">Activity</a>
+    <div class="nav-group" role="presentation">Workspace</div>
+    <a class="nav-link" href="#">Team</a>
+    <a class="nav-link" href="#">Settings</a>
+    <div class="side-foot"><div>Acme Industries</div><div>Updated 6:00 a.m.</div></div>
+  </nav>
+
+  <main class="main" id="main">
+    <div class="main-in">
+
+      <!-- 1. Page header: a title and one sentence that says what this page is for -->
+      <header class="vh">
+        <h1>Overview</h1>
+        <p>What changed since last week, and what needs a decision. Open any number to see the records behind it.</p>
+      </header>
+
+      <!-- 2. The most important numbers. Arrows show direction; the left bar marks the one that needs attention. -->
+      <section aria-labelledby="m-head">
+        <h2 class="sr" id="m-head">Key numbers</h2>
+        <div class="metrics">
+          <button class="metric xm-up" type="button" data-open="drawer" style="border:none;text-align:left;font:inherit;color:inherit;cursor:pointer">
+            <span class="metric-label">Open items</span>
+            <span><span class="metric-value">128</span><span class="metric-note" style="display:block">Up 14 from last week</span></span>
+          </button>
+          <div class="metric xm-down">
+            <span class="metric-label">Average time to resolve</span>
+            <span><span class="metric-value">2.4 days</span><span class="metric-note" style="display:block">Down from 3.1 days</span></span>
+          </div>
+          <div class="metric xm-alert">
+            <span class="metric-label">Needs review</span>
+            <span><span class="metric-value">7</span><span class="metric-note" style="display:block">3 are due tomorrow</span></span>
+          </div>
+          <div class="metric xm-none">
+            <span class="metric-label">Cost per item</span>
+            <span><span class="metric-value">Not yet</span><span class="metric-note" style="display:block">Import costs to see this</span></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. What needs attention: a card of rows, one clear action each -->
+      <section class="fcard mt-20" style="margin-top:40px" aria-labelledby="att-head">
+        <div class="fcard-head">
+          <div><div class="kicker">Needs a decision</div><h2 class="fcard-title" id="att-head">3 items are waiting on you</h2></div>
+          <button class="btn btn-primary btn-sm" type="button" data-toast="Approved 3 items.">Approve all 3</button>
+        </div>
+        <div class="move">
+          <div class="move-main">
+            <div class="move-top"><span class="move-title">North plant inspection report</span><span class="chip">Due tomorrow</span></div>
+            <div class="move-body">Two readings are outside the usual range. Review them before the report goes out.</div>
+          </div>
+          <div class="move-actions"><button class="tlink" type="button" data-open="drawer">See evidence</button><button class="btn btn-secondary btn-sm" type="button" data-toast="Approved the North plant inspection report.">Approve</button></div>
+        </div>
+        <div class="move">
+          <div class="move-main">
+            <div class="move-top"><span class="move-title">Supplier change request</span><span class="tag">Requested by Priya Shah</span></div>
+            <div class="move-body">Moves 40% of volume to a second supplier from January.</div>
+          </div>
+          <div class="move-actions"><button class="tlink" type="button" data-open="drawer">See evidence</button><button class="btn btn-secondary btn-sm" type="button" data-toast="Approved the supplier change request.">Approve</button></div>
+        </div>
+        <div class="move">
+          <div class="move-main">
+            <div class="move-top"><span class="move-title">Quarterly access review</span></div>
+            <div class="move-body">12 people have access they haven't used in 90 days.</div>
+          </div>
+          <div class="move-actions"><button class="tlink" type="button" data-open="drawer">See who</button><button class="btn btn-secondary btn-sm" type="button" data-toast="Marked the access review as done.">Mark done</button></div>
+        </div>
+      </section>
+
+      <!-- 4. A trend: one line and a dashed comparison, in a gray tile, with a text summary -->
+      <section class="band" aria-labelledby="trend-head">
+        <div class="sec-head">
+          <div><h2 class="h-title" id="trend-head">Items resolved each week</h2><p class="caption">46 last week, 8 more than the average of the 8 weeks before.</p></div>
+          <div class="seg" role="group" aria-label="Period"><button type="button" aria-pressed="false">4W</button><button type="button" aria-pressed="true">12W</button><button type="button" aria-pressed="false">1Y</button></div>
+        </div>
+        <div class="chart-tile">
+          <div class="chart-head"><span class="metric-label">Resolved per week</span><div class="legend"><span><i></i>This year</span><span><i class="base"></i>Last year</span></div></div>
+          <div class="chart-scroll" tabindex="0" aria-label="Chart, scrolls sideways">
+            <svg viewBox="0 0 1000 300" role="img" aria-label="Items resolved per week over 12 weeks, rising from 31 to 46, above last year in each of the last 6 weeks.">
+              <line class="ch-grid" x1="55.6" x2="988.9" y1="27.3" y2="27.3"/><line class="ch-grid" x1="55.6" x2="988.9" y1="109.1" y2="109.1"/><line class="ch-grid" x1="55.6" x2="988.9" y1="190.9" y2="190.9"/><line class="ch-grid" x1="55.6" x2="988.9" y1="267.3" y2="267.3"/>
+              <text class="ch-label" x="0" y="32.7">60</text><text class="ch-label" x="0" y="114.5">40</text><text class="ch-label" x="0" y="196.4">20</text><text class="ch-label" x="0" y="272.7">0</text>
+              <polyline class="ch-base" points="66.7,141.8 150,133.6 233.3,137.7 316.7,129.5 400,135 483.3,125.5 566.7,130.9 650,122.7 733.3,128.2 816.7,120 900,124.1 977.8,117.3"/>
+              <polyline class="ch-line" points="66.7,141.8 150,150 233.3,133.6 316.7,137.7 400,125.5 483.3,117.3 566.7,109.1 650,113.2 733.3,100.9 816.7,92.7 900,96.8 977.8,84.5"/>
+              <circle class="ch-dot" cx="977.8" cy="84.5" r="4.5"/>
+              <text class="ch-label" x="66.7" y="294.5" text-anchor="middle">Sep 8</text><text class="ch-label" x="566.7" y="294.5" text-anchor="middle">Oct 20</text><text class="ch-label" x="977.8" y="294.5" text-anchor="end">Nov 24</text>
+            </svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Ordered categories: the light-to-dark scale, never traffic-light colors -->
+      <section class="band" aria-labelledby="age-head">
+        <div class="sec-head"><div><h2 class="h-title" id="age-head">Open items by age</h2><p class="caption">18 items are more than 30 days old.</p></div></div>
+        <div class="scale" aria-hidden="true"><span style="flex:62;background:var(--scale-1)"></span><span style="flex:31;background:var(--scale-2)"></span><span style="flex:17;background:var(--scale-3)"></span><span style="flex:18;background:var(--scale-4)"></span></div>
+        <div class="scale-legend">
+          <div><div class="scale-key"><i style="background:var(--scale-1)"></i>Under 7 days</div><div class="scale-val">62</div></div>
+          <div><div class="scale-key"><i style="background:var(--scale-2)"></i>7 to 14 days</div><div class="scale-val">31</div></div>
+          <div><div class="scale-key"><i style="background:var(--scale-3)"></i>15 to 30 days</div><div class="scale-val">17</div></div>
+          <div><div class="scale-key"><i style="background:var(--scale-4)"></i>Over 30 days</div><div class="scale-val">18</div></div>
+        </div>
+      </section>
+
+      <!-- 6. The detail: filters, then a plain table. Numbers right-aligned; actions are text links. -->
+      <section class="band" aria-labelledby="tbl-head">
+        <div class="sec-head">
+          <div><h2 class="h-title" id="tbl-head">All open items</h2><p class="caption">Sorted by due date. Select a row to see its history.</p></div>
+          <button class="btn btn-secondary btn-sm" type="button" data-toast="Downloaded open-items.csv.">Download CSV</button>
+        </div>
+        <div class="filters" role="group" aria-label="Filter by status">
+          <button class="filter" type="button" aria-pressed="true">All <span>128</span></button>
+          <button class="filter" type="button" aria-pressed="false">Needs review <span>7</span></button>
+          <button class="filter" type="button" aria-pressed="false">Late <span>18</span></button>
+          <button class="filter" type="button" aria-pressed="false">Mine <span>23</span></button>
+        </div>
+        <div class="tbl-wrap" tabindex="0" aria-label="All open items, scrolls sideways">
+          <table>
+            <thead><tr><th scope="col">Item</th><th scope="col">Owner</th><th scope="col">Status</th><th scope="col" class="num">Days open</th><th scope="col" class="num">Value</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+            <tbody>
+              <tr><td><div class="cell-title">North plant inspection <span class="tag">INS-2041</span></div><div class="cell-sub">North plant · Line 2</div></td><td>Priya Shah</td><td><span class="chip">Needs review</span></td><td class="num">3</td><td class="num">$48,200</td><td><div class="cell-actions"><button class="tlink" type="button" data-open="drawer">Open</button></div></td></tr>
+              <tr><td><div class="cell-title">Supplier change request <span class="tag">CHG-0388</span></div><div class="cell-sub">Purchasing</div></td><td>Sam Rivera</td><td><span class="chip">Waiting on you</span></td><td class="num">5</td><td class="num">$1.2M</td><td><div class="cell-actions"><button class="tlink" type="button" data-open="drawer">Open</button></div></td></tr>
+              <tr><td><div class="cell-title">Calibration overdue <span class="tag">CAL-1120</span></div><div class="cell-sub">South plant · Press 4</div></td><td>Jordan Lee</td><td><span class="chip">Late</span></td><td class="num">34</td><td class="num">-$3,900</td><td><div class="cell-actions"><button class="tlink" type="button" data-open="drawer">Open</button></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 7. Progress and an empty state that says what will appear and how -->
+      <section class="band" aria-labelledby="prog-head">
+        <div class="sec-head"><div><h2 class="h-title" id="prog-head">Month-end checklist</h2></div></div>
+        <div class="progress-label"><span><strong>9 of 14</strong> done</span><span>Due Friday</span></div>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="14" aria-valuenow="9" aria-label="Checklist progress"><span style="flex:9"></span><span style="flex:5;background:transparent"></span></div>
+        <p class="empty">No comments yet. Mention someone with @ on any item, and the conversation appears here.</p>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- Dialog: one question, a few fields, the primary action last on the right -->
+<div class="scrim" data-overlay hidden></div>
+<div class="modal" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title" tabindex="-1" hidden>
+  <h2 id="dlg-title">New item</h2>
+  <p class="caption">Items are visible to everyone in the workspace. You can change the owner later.</p>
+  <label class="field"><span class="field-label">Title</span><input class="input" type="text" autocomplete="off" placeholder="For example, South plant inspection"></label>
+  <label class="field"><span class="field-label">Owner <span class="field-hint">· optional</span></span><select class="input"><option>Me</option><option>Priya Shah</option><option>Sam Rivera</option></select></label>
+  <label class="field"><span class="field-label">Value</span><input class="input" type="text" inputmode="decimal" aria-invalid="true" aria-describedby="val-err" value="12,5O0"><span class="err-text" id="val-err">This isn't a number. Check for a letter O instead of a zero.</span></label>
+  <label class="field"><span class="field-label">Notes</span><textarea class="input textarea"></textarea></label>
+  <div class="modal-foot"><button class="btn btn-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="button" data-close data-toast="Created the item.">Create item</button></div>
+</div>
+
+<!-- Drawer: explains one number, from the headline down to the records -->
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-title" tabindex="-1" hidden>
+  <div class="drawer-head">
+    <div><div class="kicker">Where this number comes from</div><h2 class="drawer-title" id="dr-title">Open items</h2></div>
+    <button class="btn btn-secondary btn-sm" type="button" data-close>Close</button>
+  </div>
+  <div><div class="drawer-value">128</div><p class="caption">Up 14 from 114 last week. 22 opened at the North plant after the line 2 change on Nov 18; 8 closed elsewhere.</p></div>
+  <div class="drawer-sec">
+    <h3 class="h-title" style="font-size:14px">By site</h3>
+    <table><thead><tr><th scope="col">Site</th><th scope="col" class="num">Last week</th><th scope="col" class="num">This week</th></tr></thead>
+      <tbody><tr><td>North plant</td><td class="num">41</td><td class="num">63</td></tr><tr><td>South plant</td><td class="num">52</td><td class="num">47</td></tr><tr><td>Warehouse</td><td class="num">21</td><td class="num">18</td></tr></tbody></table>
+  </div>
+  <div class="drawer-sec">
+    <h3 class="h-title" style="font-size:14px">Source</h3>
+    <p class="caption">Items table, synced from the plant system at 6:00 a.m. Query: <span class="mono">status = 'open' and site in (all)</span></p>
+  </div>
+</aside>
+
+<div class="toast" role="status" aria-live="polite" hidden><span></span><button type="button">Undo</button></div>
+
+<script>
+// Starter behavior only: pressed states, dialog and drawer (focus kept inside, Escape closes, focus returns), and the toast.
+(function () {
+  var scrim = document.querySelector('[data-overlay]'), open = null, opener = null, toast = document.querySelector('.toast'), tt;
+  function show(id, from) {
+    hide(); open = document.getElementById(id); opener = from;
+    scrim.hidden = false; open.hidden = false; open.focus();
+  }
+  function hide() {
+    if (!open) return; open.hidden = true; scrim.hidden = true; open = null;
+    if (opener) opener.focus(); opener = null;
+  }
+  function say(msg) {
+    toast.querySelector('span').textContent = msg; toast.hidden = false;
+    clearTimeout(tt); tt = setTimeout(function () { toast.hidden = true; }, 5000);
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('button,a'); if (!t) return;
+    if (t.matches('.filter, .seg button')) {
+      t.parentElement.querySelectorAll('[aria-pressed]').forEach(function (b) { b.setAttribute('aria-pressed', b === t ? 'true' : 'false'); });
+    }
+    if (t.dataset.open) show(t.dataset.open, t);
+    if (t.hasAttribute('data-close')) hide();
+    if (t.dataset.toast) say(t.dataset.toast);
+    if (t.parentElement === toast) { toast.hidden = true; say('Undone.'); }
+    if (t.matches('.nav-link')) { e.preventDefault(); document.querySelectorAll('.nav-link').forEach(function (a) { a.toggleAttribute('aria-current', a === t); if (a === t) a.setAttribute('aria-current', 'page'); }); }
+  });
+  scrim.addEventListener('click', hide);
+  document.addEventListener('keydown', function (e) {
+    if (!open) return;
+    if (e.key === 'Escape') { hide(); return; }
+    if (e.key !== 'Tab') return;
+    var f = open.querySelectorAll('button,input,select,textarea,a[href]'); if (!f.length) return;
+    var first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === open)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+})();
+</script>
+</body>
+</html>
