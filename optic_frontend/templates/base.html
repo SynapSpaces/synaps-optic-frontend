@@ -333,7 +333,8 @@
         .tone-light { --fg-3: #6b6b6b; }
         /* Colour is for errors only (kit principle 1): outside the editor a status is a word on the
            gray fill and a tint is the gray tile. The editor's body carries .keep-colour, so its
-           timeline and status chips inherit the coloured tokens from :root in both themes. */
+           timeline and status chips inherit the coloured tokens from :root in both themes.
+           --product-optic is resolved on :root, so the hero panel that uses it stays sage here. */
         body:not(.keep-colour) {
             --status-ok: var(--surface-card);  --status-warn: var(--surface-card);
             --status-err: var(--surface-card); --status-info: var(--surface-card);

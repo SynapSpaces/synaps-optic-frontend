@@ -57,6 +57,7 @@ def test_pages_are_gray_and_the_editor_keeps_its_colours():
     gray = gray[:gray.index("}")]
     for token in ("--status-ok:", "--status-warn:", "--status-err:", "--status-info:", "--tint-sage:"):
         assert token in gray, token
+    assert "--product-optic" not in gray      # the hero panel behind the opening question stays Optic's sage
     assert "body:not(.keep-colour) .chip-err" in BASE
     editor = (TEMPLATES_DIR / "editor.html").read_text(encoding="utf-8")
     assert "app-bg text-fg-1 keep-colour{% endblock %}" in editor
