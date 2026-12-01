@@ -551,7 +551,8 @@
         <div class="nav-group" role="presentation">Account</div>
         {{ side_link("/pricing", "Plans") }}
         {% if is_owner %}
-        {{ side_link("/admin/invites", "Invites", "/admin") }}
+        {{ side_link("/admin/invites", "Invites") }}
+        {{ side_link("/admin/audit", "Audit log") }}
         {% endif %}
     </nav>
     <main id="main" class="main {% block container_class %}mx-auto w-full max-w-[1120px] px-5 md:px-10 pt-8 md:pt-14 pb-24{% endblock %}">

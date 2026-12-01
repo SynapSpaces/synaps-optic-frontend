@@ -27,6 +27,24 @@
     </div>
     {% endif %}
 
+    {% if error == "google" %}
+    <div class="mb-4 rounded-input status-err text-sm px-3 py-2 text-center">
+        Google sign-in did not finish. Please try again.
+    </div>
+    {% endif %}
+
+    {% if error == "unverified" %}
+    <div class="mb-4 rounded-input status-err text-sm px-3 py-2 text-center">
+        Google has not verified that email address. Verify it with Google, or use a magic link below.
+    </div>
+    {% endif %}
+
+    {% if error == "domain" %}
+    <div class="mb-4 rounded-input status-err text-sm px-3 py-2 text-center">
+        This workspace only accepts sign-ins from its own email domain. Sign in with your work address.
+    </div>
+    {% endif %}
+
     <h1 class="ss-title text-center mb-1">Sign in</h1>
     <p class="ss-body text-center mb-6">We'll email you a magic link. No password.</p>
 
@@ -55,6 +73,14 @@
             Send magic link
         </button>
     </form>
+
+    {# Shown only when the backend says Google is configured (AUTH_GOOGLE=1). The invite code rides along. #}
+    {% if google %}
+    <a href="/auth/google{% if invite_code %}?invite={{ invite_code | urlencode }}{% endif %}"
+       class="btn btn-secondary btn-lg w-full mt-3">
+        Continue with Google
+    </a>
+    {% endif %}
 
     <p class="mt-8 ss-caption text-center text-fg-3">
         Your footage and prompts never touch a cloud GPU.

@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{# The audit log (backend state.audit, dashboard.py /admin/audit): who did what to what, newest first.
+   Context: request, events ([{created_at, actor, action, target_type, target_id, detail (dict)}]), action (the
+   prefix filter in effect, "" for all), groups (action prefixes offered as filters), workspace (the id shown),
+   workspaces ([{id, name}], may be empty), limit (the most rows shown), fmt, is_owner. Gray like every page
+   outside the editor: no colour, the action is a plain chip. #}
+{% block content %}
+{% set query = "?workspace=" ~ (workspace | urlencode) %}
+<section>
+  <header class="vh">
+    <h1>Audit log</h1>
+    <p>Who changed a plan, an invite, an approval or an integration, who deleted a project and who signed in.</p>
+  </header>
+
+  <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
+    {% if workspaces | length > 1 %}
+    <form method="get" action="/admin/audit" class="flex items-center gap-2">
+      <label class="sr-only" for="audit-workspace">Workspace</label>
+      <select id="audit-workspace" name="workspace" class="select w-56">
+        {% for w in workspaces %}<option value="{{ w.id }}" {% if w.id == workspace %}selected{% endif %}>{{ w.name }}</option>{% endfor %}
+      </select>
+      <input type="hidden" name="action" value="{{ action }}">
+      <button type="submit" class="btn btn-secondary btn-sm">Show</button>
+    </form>
+    {% else %}<span></span>{% endif %}
+    <a href="/admin/audit.csv{{ query }}&amp;action={{ action | urlencode }}" class="btn btn-secondary btn-sm">Download CSV</a>
+  </div>
+
+  <div class="filters mt-6" role="group" aria-label="Filter by kind of action">
+    <a class="filter" href="/admin/audit{{ query }}" {% if not action %}aria-current="true"{% endif %}>All</a>
+    {% for g in groups %}
+    <a class="filter" href="/admin/audit{{ query }}&amp;action={{ g | urlencode }}" {% if action == g %}aria-current="true"{% endif %}>{{ g.rstrip(".") | capitalize }}</a>
+    {% endfor %}
+  </div>
+
+  {% if not events %}
+  <p class="empty">Nothing recorded{% if action %} for actions that start with "{{ action }}"{% endif %} yet. A plan change, an invite, an approval, a deleted project or a sign-in appears here as soon as it happens.</p>
+  {% else %}
+  <div class="tbl-wrap" tabindex="0" aria-label="Audit events, scrolls sideways">
+    <table>
+      <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Detail</th></tr></thead>
+      <tbody>
+        {% for e in events %}
+        <tr>
+          <td class="mono whitespace-nowrap">{{ fmt(e.created_at) }}</td>
+          <td class="mono">{{ e.actor }}</td>
+          <td><span class="chip">{{ e.action }}</span></td>
+          <td>{% if e.target_type %}<div class="cell-sub">{{ e.target_type }}</div>{% endif %}<span class="mono">{{ e.target_id }}</span></td>
+          <td>{% for key, value in (e.detail or {}).items() %}<div class="cell-sub">{{ key }}: {{ value }}</div>{% endfor %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if events | length >= limit %}
+  <p class="mt-4 ss-body-sm">Showing the newest {{ limit }} events. Filter by kind of action to reach older ones.</p>
+  {% endif %}
+  {% endif %}
+</section>
+{% endblock %}
