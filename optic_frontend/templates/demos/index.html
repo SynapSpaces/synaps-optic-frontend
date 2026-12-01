@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{# The workspace's interactive demos (backend demo_routes.py `demos_index`), newest first. Context: request,
+   demos ([{id, title, steps (list), share_token (None while private), created_at}]), fmt, is_owner. A demo is
+   made from a clip in the editor ("Make an interactive demo" in the clip's tools), so this page only lists.
+   Gray like every page outside the editor: "Shared" is a word in a plain chip. #}
+{% block title %}Demos · Synaps Optic{% endblock %}
+{% block content %}
+<section>
+  <header class="vh">
+    <h1>Demos</h1>
+    <p>Screen recordings turned into click-through demos: one step per click, shared with a link you can revoke.</p>
+  </header>
+
+  {% if not demos %}
+  <p class="empty">No demos yet. Open a project with a screen recording, select the clip and choose "Make an interactive demo" in its tools.</p>
+  {% else %}
+  <div class="grid gap-2">
+    {% for d in demos %}
+    <a href="/demos/{{ d.id }}" class="card p-4 flex flex-wrap items-center gap-2 transition hover:bg-gray-100">
+      <span class="ss-body-strong truncate">{{ d.title }}</span>
+      {% if d.share_token %}<span class="chip">Shared</span>{% endif %}
+      <span class="ss-meta ml-auto">{{ d.steps | length }} step{{ "" if d.steps | length == 1 else "s" }} · {{ fmt(d.created_at) }}</span>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

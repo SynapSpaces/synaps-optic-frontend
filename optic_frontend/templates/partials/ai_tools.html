@@ -109,6 +109,20 @@
                 </button>
                 <p class="mt-1 text-xs text-fg-3">For screen recordings. Finds where the pointer rests before the screen changes and zooms in there. It reads the picture, so check the result.</p>
             </form>
+            {# Interactive demo from the same click detection (backend demo_routes.py): on success the route
+               answers with a redirect to the new demo's page; "no clicks" comes back as one line, and an error
+               (a limit, the quota) is not swapped by htmx, so its reason is written into the note here. #}
+            <form class="mt-2"
+                  hx-post="/api/clips/{{ selected_clip.id }}/demo"
+                  hx-target="#demo-note" hx-swap="textContent"
+                  hx-on::before-request="document.getElementById('demo-note').textContent = ''"
+                  hx-on::response-error="try { document.getElementById('demo-note').textContent = JSON.parse(event.detail.xhr.responseText).detail } catch (e) {}">
+                <button class="btn btn-secondary btn-sm">
+                    Make an interactive demo
+                </button>
+                <p class="mt-1 text-xs text-fg-3">For screen recordings. Each click becomes a step: the screen just before it, with the clicked spot marked. You edit the captions, then share a link.</p>
+                <p id="demo-note" class="mt-1 text-xs text-fg-2" role="status"></p>
+            </form>
             <p class="mt-2 text-xs text-fg-3">
                 Background blur/replace and auto-reframe are added from the
                 <span class="text-fg-2">Effects</span> panel after you
