@@ -118,3 +118,22 @@ def test_pricing_page_shows_three_plans_and_the_callers_one(jinja_env):
     assert "$15" in html and "$39" in html and "$99" in html and "4 of 27 features" in html
     assert html.count("Your plan") == 1 and 'href="https://pay.example/pro"' in html
     assert "Recast is part of the Studio plan." in html and "Everything in Pro, and:" in html
+    # billing: nothing about it unless the backend says so
+    assert "/billing/" not in html and "credits" not in html
+    paid = jinja_env.get_template("pricing.html").render(
+        request=type("R", (), {"url": type("U", (), {"path": "/pricing"})()})(), plans=plans, total=27,
+        current_plan="pro", credits_out=True, manage_billing=True)
+    assert 'href="/billing/portal"' in paid and "Manage billing" in paid
+    assert "This month's credits are used up." in paid
+
+
+def test_usage_panel_shows_the_months_credits_only_for_a_plan_that_has_them(jinja_env):
+    ctx = dict(storage_used_bytes=0, storage_cap_bytes=2 * 1024 ** 3, storage_pct=0, svd_today=0, svd_cap=5,
+               images_today=0, images_cap=30, render_minutes_today=0, render_minutes_cap=60)
+    usage = jinja_env.get_template("partials/usage.html")
+    assert "Credits" not in usage.render(**ctx) and "Credits" not in usage.render(**ctx, credits_used=0, credits_cap=0)
+    html = usage.render(**ctx, credits_used=120, credits_cap=400)
+    assert "Credits this month" in html and "120 / 400 used · 280 left" in html and "width: 30.0%" in html
+    assert "reset on the first of the month" in html
+    over = usage.render(**ctx, credits_used=410, credits_cap=400)        # a plan lowered mid-month
+    assert "410 / 400 used · 0 left" in over and "width: 100%" in over
