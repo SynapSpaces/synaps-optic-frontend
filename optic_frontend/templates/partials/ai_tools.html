@@ -1,17 +1,23 @@
-<div id="ai-tools-card"
-     class="card p-4"
-     {% if (transcript and transcript.status in ('queued', 'running'))
-          or (animation and animation.status in ('queued', 'running'))
-          or (upscale and upscale.status in ('queued', 'running'))
-          or active_animations %}
-     hx-get="/partials/clips/{{ selected_clip.id }}/ai_tools"
-     hx-trigger="every 3s" hx-swap="outerHTML"
-     {% endif %}>
+<div id="ai-tools-card" class="card p-4">
+    {# While a job of this card waits or runs, this element asks for the card every 3 s and htmx puts only the
+       status regions named here (and this element itself, which comes back without the attributes once
+       nothing is active) into the page. The card as a whole is never replaced by the poll: the number
+       fields and the notes outside those regions keep what was typed, and the focus. An upscale can wait for
+       hours. A press of one of the card's own buttons still replaces the whole card. #}
+    <div id="ai-tools-poll" hidden
+         {% if (transcript and transcript.status in ('queued', 'running'))
+              or (animation and animation.status in ('queued', 'running'))
+              or (upscale and upscale.status in ('queued', 'running'))
+              or active_animations %}
+         hx-get="/partials/clips/{{ selected_clip.id }}/ai_tools"
+         hx-trigger="every 3s" hx-swap="none"
+         hx-select-oob="#ai-tools-poll,#ai-captions,#ai-srt-actions,#ai-animate-status,#ai-animate-actions,#ai-upscale-status,#ai-upscale-actions"
+         {% endif %}></div>
     <h2 class="mb-3 text-xs text-fg-2">AI tools · selected clip</h2>
 
     <div class="grid grid-cols-1 gap-4">{# one column: the tool panel is 330px wide whatever the screen is #}
         <!-- Auto captions -->
-        <div class="rounded-card panel p-3">
+        <div id="ai-captions" class="rounded-card panel p-3">
             <div class="flex items-center justify-between">
                 <h3 class="text-sm font-medium text-fg-1">Auto captions</h3>
                 {% if transcript %}
@@ -65,6 +71,7 @@
                     Auto-cut scenes
                 </button>
             </form>
+            <div id="ai-srt-actions">{# what captions unlock: refreshed by the poll when they arrive #}
             <form class="mt-2"
                   hx-post="/api/clips/{{ selected_clip.id }}/smartcut"
                   hx-target="#timeline-container" hx-swap="innerHTML">
@@ -91,6 +98,7 @@
                 </button>
                 <span class="ml-2 text-xs text-fg-3">{% if not has_srt %}needs captions{% else %}opens a Knowledge draft{% endif %}</span>
             </form>
+            </div>
             <form class="mt-2 flex items-center gap-2"
                   hx-post="/api/clips/{{ selected_clip.id }}/desilence"
                   hx-target="#timeline-container" hx-swap="innerHTML">
@@ -133,6 +141,7 @@
 
         <!-- Animate → real video (Stable Video Diffusion on the Arc GPU) -->
         <div class="rounded-card panel p-3">
+            <div id="ai-animate-status">
             <div class="flex items-center justify-between">
                 <h3 class="text-sm font-medium text-fg-1">Animate → real video <span class="ml-1 tag">GPU</span></h3>
                 {% if animation %}
@@ -165,6 +174,7 @@
             <p class="mt-2 mono text-[10px] text-fg-2">
                 {{ active_animations - own_active }} more scene animation{{ 's' if active_animations - own_active != 1 }} in the queue — jobs run one at a time</p>
             {% endif %}
+            </div>
 
             <form hx-post="/api/clips/{{ selected_clip.id }}/animate" hx-target="#ai-tools-card" hx-swap="outerHTML">
                 <div class="mt-3 flex items-center gap-3 flex-wrap">
@@ -180,7 +190,7 @@
                            title="Same seed = same motion; change it to get a different take"
                            class="input input-sm on-page !w-20 text-xs">
                 </div>
-                <div class="mt-3 flex items-center gap-2 flex-wrap">
+                <div id="ai-animate-actions" class="mt-3 flex items-center gap-2 flex-wrap">
                     <button class="btn btn-primary btn-sm"
                         {% if animation and animation.status in ('queued','running') %}disabled{% endif %}>
                         {% if animation and animation.status == 'done' %}Animate again{% else %}Animate this scene{% endif %}
@@ -204,8 +214,12 @@
 
         {# Upscale (backend gen_video/upscale.py): a copy at twice the size, made on the cloud GPU lane and added to
            the asset library; the original stays. `upscale` is the asset's newest job (status, error); a refusal
-           (a limit, the daily cap, the quota) is not swapped by htmx, so its reason is written into the note. #}
+           (a limit, the daily cap, the quota) is not swapped by htmx, so its reason is written into the note, and
+           `upscale_note` is the route's own line (a second press while a job is active). `upscale_offline`: the
+           worker that runs the job stopped beating; `upscale_stuck`: for so long that asking again is allowed
+           (the route then fails the old job and gives its credits back). #}
         <div class="rounded-card panel p-3">
+            <div id="ai-upscale-status">
             <div class="flex items-center justify-between">
                 <h3 class="text-sm font-medium text-fg-1">Upscale <span class="ml-1 tag">GPU</span></h3>
                 {% if upscale %}
@@ -218,18 +232,20 @@
             </div>
             <p class="mt-1 text-xs text-fg-2">{{ upscale_help }}</p>
 
-            {% set upscale_busy = upscale and upscale.status in ('queued', 'running') %}
-            {% if upscale_busy %}
+            {% set upscale_busy = upscale and upscale.status in ('queued', 'running') and not upscale_stuck %}
+            {% if upscale and upscale.status in ('queued', 'running') %}
             <p class="mt-2 mono text-[10px] text-fg-2">
-                {% if upscale.status == 'running' %}Working on the cloud GPU, keep working{% elif kaggle_online %}Queued…{% else %}Queued until the studio is back online{% endif %}</p>
+                {% if upscale.status == 'running' %}{% if upscale_stuck %}The studio went offline while this was running. Press a button to start it again; nothing is charged twice.{% elif upscale_offline %}The studio went offline while this was running; it will resume when it is back{% else %}Working on the cloud GPU, keep working{% endif %}{% elif kaggle_online %}Queued…{% else %}Queued until the studio is back online{% endif %}</p>
             {% elif upscale and upscale.status == 'failed' %}
-            <p class="mt-2 rounded-widget status-err px-2 py-1 text-xs break-words">{{ upscale.error or 'failed' }}</p>
+            <p class="mt-2 rounded-widget status-err px-2 py-1 text-xs break-words">{{ upscale.error or 'The upscale failed.' }} Nothing was charged for it.</p>
             {% elif upscale and upscale.status == 'done' %}
-            <p class="mt-2 text-xs text-fg-2">Done: the copy is in the asset library, named “2x …”.
-                <a href="/projects/{{ project_id }}?clip={{ selected_clip.id }}" class="tlink">Reload to see it</a></p>
+            {# ?panel=media: the editor opens on Uploads, where the new asset is (editor.html init reads it) #}
+            <p class="mt-2 text-xs text-fg-2">Done: the copy is in Uploads, named “2x …”.
+                <a href="/projects/{{ project_id }}?clip={{ selected_clip.id }}&amp;panel=media" class="tlink">Open Uploads to see it</a></p>
             {% endif %}
+            </div>
 
-            <form class="mt-3 flex items-center gap-2 flex-wrap"
+            <form id="ai-upscale-actions" class="mt-3 flex items-center gap-2 flex-wrap"
                   hx-post="/api/clips/{{ selected_clip.id }}/upscale" hx-target="#ai-tools-card" hx-swap="outerHTML"
                   hx-on::before-request="document.getElementById('upscale-note').textContent = ''"
                   hx-on::response-error="try { document.getElementById('upscale-note').textContent = JSON.parse(event.detail.xhr.responseText).detail } catch (e) {}">
@@ -240,7 +256,7 @@
                     Upscale still
                 </button>
             </form>
-            <p id="upscale-note" class="mt-1 text-xs text-fg-2" role="status"></p>
+            <p id="upscale-note" class="mt-1 text-xs text-fg-2" role="status">{{ upscale_note or '' }}</p>
         </div>
     </div>
 </div>
