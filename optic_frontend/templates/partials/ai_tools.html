@@ -1,3 +1,25 @@
+{# One job of the cloud GPU lane (an upscale, an inpaint, a sketch) has no row of its own: `job` is its queue
+   row. job_chip is the status beside the card's heading; job_state is the line under the card's text: waiting
+   (and whether the lane is there to take it), working (`offline`: its worker stopped beating; `stuck`: for so
+   long that asking again is allowed, `again` says how), failed with the reason, or the caller's own line when
+   it is done. #}
+{% macro job_chip(job) %}{% if job %}
+                <span class="chip
+                    {% if job.status == 'done' %}chip-ok
+                    {% elif job.status == 'failed' %}chip-err
+                    {% elif job.status == 'running' %}chip-info
+                    {% else %}chip-warn{% endif %}">{{ job.status }}</span>
+{% endif %}{% endmacro %}
+{% macro job_state(job, offline, stuck, online, failed, again) %}
+            {% if job and job.status in ('queued', 'running') %}
+            <p class="mt-2 mono text-[10px] text-fg-2">
+                {% if job.status == 'running' %}{% if stuck %}The studio went offline while this was running. {{ again }}; nothing is charged twice.{% elif offline %}The studio went offline while this was running; it will resume when it is back{% else %}Working on the cloud GPU, keep working{% endif %}{% elif online %}Queued…{% else %}Queued until the studio is back online{% endif %}</p>
+            {% elif job and job.status == 'failed' %}
+            <p class="mt-2 rounded-widget status-err px-2 py-1 text-xs break-words">{{ job.error or failed }} Nothing was charged for it.</p>
+            {% elif job and job.status == 'done' %}
+            {{ caller() }}
+            {% endif %}
+{% endmacro %}
 <div id="ai-tools-card" class="card p-4">
     {# While a job of this card waits or runs, this element asks for the card every 3 s and htmx puts only the
        status regions named here (and this element itself, which comes back without the attributes once
@@ -8,10 +30,12 @@
          {% if (transcript and transcript.status in ('queued', 'running'))
               or (animation and animation.status in ('queued', 'running'))
               or (upscale and upscale.status in ('queued', 'running'))
+              or (inpaint and inpaint.status in ('queued', 'running'))
+              or (sketch and sketch.status in ('queued', 'running'))
               or active_animations %}
          hx-get="/partials/clips/{{ selected_clip.id }}/ai_tools"
          hx-trigger="every 3s" hx-swap="none"
-         hx-select-oob="#ai-tools-poll,#ai-captions,#ai-srt-actions,#ai-animate-status,#ai-animate-actions,#ai-upscale-status,#ai-upscale-actions"
+         hx-select-oob="#ai-tools-poll,#ai-captions,#ai-srt-actions,#ai-animate-status,#ai-animate-actions,#ai-upscale-status,#ai-upscale-actions,#ai-inpaint-status,#ai-inpaint-actions,#ai-sketch-status,#ai-sketch-actions"
          {% endif %}></div>
     <h2 class="mb-3 text-xs text-fg-2">AI tools · selected clip</h2>
 
@@ -179,13 +203,13 @@
             <form hx-post="/api/clips/{{ selected_clip.id }}/animate" hx-target="#ai-tools-card" hx-swap="outerHTML">
                 <div class="mt-3 flex items-center gap-3 flex-wrap">
                     <label class="text-xs text-fg-2">Motion</label>
-                    <input type="range" name="motion" min="20" max="255" step="5" id="anim-motion" hx-preserve
+                    <input type="range" name="motion" min="20" max="255" step="5" id="anim-motion"
                            value="{{ animation.motion if animation and animation.motion else 160 }}"
                            class="w-32"
                            oninput="this.closest('div').querySelector('output').value = this.value">
-                    <output id="anim-motion-out" hx-preserve class="mono text-[10px] text-fg-2 w-7">{{ animation.motion if animation and animation.motion else 160 }}</output>
+                    <output id="anim-motion-out" class="mono text-[10px] text-fg-2 w-7">{{ animation.motion if animation and animation.motion else 160 }}</output>
                     <label class="text-xs text-fg-2">Seed</label>
-                    <input type="number" name="seed" min="0" max="999999" step="1" id="anim-seed" hx-preserve
+                    <input type="number" name="seed" min="0" max="999999" step="1" id="anim-seed"
                            value="{{ animation.seed if animation and animation.seed is not none else 0 }}"
                            title="Same seed = same motion; change it to get a different take"
                            class="input input-sm on-page !w-20 text-xs">
@@ -212,6 +236,102 @@
             </form>
         </div>
 
+        {# Inpaint (backend dashboard.py POST /api/clips/{id}/inpaint, list item B4): the person paints over a part
+           of the clip's first frame and says what should be there; the cloud GPU lane redraws that part and the
+           result is a new still in the asset library. The picture is the frame the backend cuts for the job
+           (the asset at the clip's trim start); the canvas over it takes the frame's own pixel size and is
+           sent with the form as a PNG, paint on a transparent ground (static/app/inpaint.js, which also stops
+           a press with nothing painted). loading="lazy": the frame costs the backend an ffmpeg run, so it is
+           asked for when the card is on screen, not with every editor page. The poll swaps the status and the
+           button only, so the paint and the typed words stay. `inpaint` / `inpaint_offline` / `inpaint_stuck` /
+           `inpaint_note`: as the Upscale card below. #}
+        <div class="rounded-card panel p-3">
+            <div id="ai-inpaint-status">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-medium text-fg-1">Inpaint <span class="ml-1 tag">GPU</span></h3>
+                {{ job_chip(inpaint) }}
+            </div>
+            <p class="mt-1 text-xs text-fg-2">{{ inpaint_help }}</p>
+            {% call job_state(inpaint, inpaint_offline, inpaint_stuck, kaggle_online, 'The inpaint failed.', 'Press Inpaint to start it again') %}
+            <p class="mt-2 text-xs text-fg-2">Done: the new still is in Uploads, named “Inpaint …”.
+                <a href="/projects/{{ project_id }}?clip={{ selected_clip.id }}&amp;panel=media" class="tlink">Open Uploads to see it</a></p>
+            {% endcall %}
+            </div>
+
+            <form class="mt-3" data-inpaint
+                  hx-post="/api/clips/{{ selected_clip.id }}/inpaint" hx-encoding="multipart/form-data"
+                  hx-target="#ai-tools-card" hx-swap="outerHTML"
+                  hx-on::before-request="document.getElementById('inpaint-note').textContent = ''"
+                  hx-on::response-error="try { document.getElementById('inpaint-note').textContent = JSON.parse(event.detail.xhr.responseText).detail } catch (e) {}">
+                {# No hx-preserve on the paint or the words, although a press of another button of this card
+                   replaces them: htmx 2.0.4 moves a kept element INTO every response that names it, and the
+                   poll's response is thrown away (hx-swap="none"), so the block left the page at the first poll
+                   (seen in the browser check, 2026-12-02; the Animate card's Motion and Seed fields had the
+                   attribute from the days the poll replaced the whole card, and left the page the same way). #}
+                <div class="relative">
+                    <img data-inpaint-frame loading="lazy" class="block w-full rounded-widget"
+                         src="/api/assets/{{ selected_asset.id }}/frame?t={{ selected_clip.source_start or 0 }}"
+                         alt="This clip's first frame">
+                    <canvas data-inpaint-canvas class="absolute inset-0 h-full w-full rounded-widget"
+                            style="opacity: .55; touch-action: none; cursor: crosshair"
+                            role="img" aria-label="Painting area over this clip's first frame"
+                            aria-describedby="inpaint-canvas-help">The painting area needs a browser that draws on a canvas.</canvas>
+                </div>
+                <p id="inpaint-canvas-help" class="mt-1 text-xs text-fg-3">Drag over the picture with a mouse, a finger or a pen to mark the part to redraw; the marked part turns pink. Painting needs a pointer: it cannot be done from the keyboard.
+                    <span data-inpaint-state role="status">Nothing is painted yet.</span></p>
+                <div class="mt-2 flex items-center gap-2 flex-wrap">
+                    <label for="inpaint-brush" class="text-xs text-fg-2">Brush size</label>
+                    <input type="range" id="inpaint-brush" data-inpaint-brush min="2" max="20" step="1" value="6" class="w-28">
+                    <button type="button" class="btn btn-secondary btn-sm" data-inpaint-clear>Clear paint</button>
+                </div>
+                <label for="inpaint-prompt" class="mt-2 block text-xs text-fg-2">What should be there</label>
+                <input type="text" id="inpaint-prompt" name="prompt" maxlength="300" required
+                       placeholder="a white swan on calm water" class="input input-sm on-page mt-1 w-full text-sm">
+                <div id="ai-inpaint-actions" class="mt-2">
+                    {# an id: the poll swaps this button, and htmx gives the focus back to an element it can name #}
+                    <button id="inpaint-submit" class="btn btn-primary btn-sm" {% if inpaint and inpaint.status in ('queued', 'running') and not inpaint_stuck %}disabled{% endif %}>
+                        Inpaint
+                    </button>
+                </div>
+            </form>
+            <p id="inpaint-note" class="mt-1 text-xs text-fg-2" role="status">{{ inpaint_note or '' }}</p>
+        </div>
+
+        {# Sketch to image (backend POST /api/clips/{id}/sketch, list item B5): an uploaded drawing, or this clip's
+           first frame when no file is chosen, guides a new still made from the typed words. Same job, same
+           states and the same poll rule as the cards around it. #}
+        <div class="rounded-card panel p-3">
+            <div id="ai-sketch-status">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-medium text-fg-1">Sketch to image <span class="ml-1 tag">GPU</span></h3>
+                {{ job_chip(sketch) }}
+            </div>
+            <p class="mt-1 text-xs text-fg-2">{{ sketch_help }}</p>
+            {% call job_state(sketch, sketch_offline, sketch_stuck, kaggle_online, 'The sketch failed.', 'Press Make picture to start it again') %}
+            <p class="mt-2 text-xs text-fg-2">Done: the new still is in Uploads, named “Sketch …”.
+                <a href="/projects/{{ project_id }}?clip={{ selected_clip.id }}&amp;panel=media" class="tlink">Open Uploads to see it</a></p>
+            {% endcall %}
+            </div>
+
+            <form class="mt-3"
+                  hx-post="/api/clips/{{ selected_clip.id }}/sketch" hx-encoding="multipart/form-data"
+                  hx-target="#ai-tools-card" hx-swap="outerHTML"
+                  hx-on::before-request="document.getElementById('sketch-note').textContent = ''"
+                  hx-on::response-error="try { document.getElementById('sketch-note').textContent = JSON.parse(event.detail.xhr.responseText).detail } catch (e) {}">
+                <label for="sketch-drawing" class="block text-xs text-fg-2">Drawing (PNG or JPEG). Without one, this clip's first frame is traced.</label>
+                <input type="file" id="sketch-drawing" name="drawing" accept="image/png,image/jpeg" class="mt-1 block w-full text-xs text-fg-2">
+                <label for="sketch-prompt" class="mt-2 block text-xs text-fg-2">What the picture shows</label>
+                <input type="text" id="sketch-prompt" name="prompt" maxlength="300" required
+                       placeholder="a cottage under a bright sun, watercolour" class="input input-sm on-page mt-1 w-full text-sm">
+                <div id="ai-sketch-actions" class="mt-2">
+                    <button id="sketch-submit" class="btn btn-primary btn-sm" {% if sketch and sketch.status in ('queued', 'running') and not sketch_stuck %}disabled{% endif %}>
+                        Make picture
+                    </button>
+                </div>
+            </form>
+            <p id="sketch-note" class="mt-1 text-xs text-fg-2" role="status">{{ sketch_note or '' }}</p>
+        </div>
+
         {# Upscale (backend gen_video/upscale.py): a copy at twice the size, made on the cloud GPU lane and added to
            the asset library; the original stays. `upscale` is the asset's newest job (status, error); a refusal
            (a limit, the daily cap, the quota) is not swapped by htmx, so its reason is written into the note, and
@@ -222,27 +342,16 @@
             <div id="ai-upscale-status">
             <div class="flex items-center justify-between">
                 <h3 class="text-sm font-medium text-fg-1">Upscale <span class="ml-1 tag">GPU</span></h3>
-                {% if upscale %}
-                <span class="chip
-                    {% if upscale.status == 'done' %}chip-ok
-                    {% elif upscale.status == 'failed' %}chip-err
-                    {% elif upscale.status == 'running' %}chip-info
-                    {% else %}chip-warn{% endif %}">{{ upscale.status }}</span>
-                {% endif %}
+                {{ job_chip(upscale) }}
             </div>
             <p class="mt-1 text-xs text-fg-2">{{ upscale_help }}</p>
 
             {% set upscale_busy = upscale and upscale.status in ('queued', 'running') and not upscale_stuck %}
-            {% if upscale and upscale.status in ('queued', 'running') %}
-            <p class="mt-2 mono text-[10px] text-fg-2">
-                {% if upscale.status == 'running' %}{% if upscale_stuck %}The studio went offline while this was running. Press a button to start it again; nothing is charged twice.{% elif upscale_offline %}The studio went offline while this was running; it will resume when it is back{% else %}Working on the cloud GPU, keep working{% endif %}{% elif kaggle_online %}Queued…{% else %}Queued until the studio is back online{% endif %}</p>
-            {% elif upscale and upscale.status == 'failed' %}
-            <p class="mt-2 rounded-widget status-err px-2 py-1 text-xs break-words">{{ upscale.error or 'The upscale failed.' }} Nothing was charged for it.</p>
-            {% elif upscale and upscale.status == 'done' %}
+            {% call job_state(upscale, upscale_offline, upscale_stuck, kaggle_online, 'The upscale failed.', 'Press a button to start it again') %}
             {# ?panel=media: the editor opens on Uploads, where the new asset is (editor.html init reads it) #}
             <p class="mt-2 text-xs text-fg-2">Done: the copy is in Uploads, named “2x …”.
                 <a href="/projects/{{ project_id }}?clip={{ selected_clip.id }}&amp;panel=media" class="tlink">Open Uploads to see it</a></p>
-            {% endif %}
+            {% endcall %}
             </div>
 
             <form id="ai-upscale-actions" class="mt-3 flex items-center gap-2 flex-wrap"

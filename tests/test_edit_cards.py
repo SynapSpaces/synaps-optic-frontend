@@ -1,0 +1,177 @@
+"""The Inpaint and Sketch to image cards of the clip's AI tools (backend dashboard.py POST /api/clips/{id}/inpaint
+and /sketch, gen_video/upscale.py): a painting area over the clip's first frame with a brush size and a clear
+button, a drawing upload, a prompt each, and the same job states and poll rule as the Upscale card they share
+their two macros with. `inpaint` / `sketch` are the asset's newest job of each kind."""
+from html.parser import HTMLParser
+
+import pytest
+
+from optic_frontend import STATIC_DIR, TEMPLATES_DIR
+
+HELP = {"inpaint_help": "Paint over a part of the first frame.", "sketch_help": "A drawing and a sentence become a picture."}
+
+
+@pytest.fixture
+def tools(jinja_env):
+    tpl = jinja_env.get_template("partials/ai_tools.html")
+
+    def _render(**over):
+        ctx = {"request": None, "selected_clip": {"id": "c1", "source_start": 1.5}, "selected_asset": {"id": "a1"},
+               "project_id": "p1", "transcript": None, "animation": None, "active_animations": 0, "has_srt": False,
+               "selected_asset_analyzed": False, "gpu_online": True, "upscale": None, "kaggle_online": True,
+               "upscale_help": "Twice the size.", "inpaint": None, "sketch": None, **HELP}
+        return tpl.render(**{**ctx, **over})
+    return _render
+
+
+def _inpaint(html: str) -> str:
+    return html.split("Inpaint <span")[1].split("Sketch to image <span")[0]
+
+
+def _sketch(html: str) -> str:
+    return html.split("Sketch to image <span")[1].split("Upscale <span")[0]
+
+
+class _Controls(HTMLParser):
+    """Every form control and canvas with its attributes, and the `for` of every label."""
+
+    def __init__(self):
+        super().__init__()
+        self.controls, self.labelled = [], set()
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "label" and a.get("for"):
+            self.labelled.add(a["for"])
+        if tag in ("input", "button", "canvas", "img"):
+            self.controls.append((tag, a))
+
+
+def test_the_inpaint_card_has_the_frame_a_canvas_over_it_a_brush_a_clear_button_and_a_prompt(tools):
+    html = tools()
+    card = _inpaint(html)
+    assert 'hx-post="/api/clips/c1/inpaint"' in card and 'hx-encoding="multipart/form-data"' in card
+    assert 'hx-target="#ai-tools-card"' in card and "data-inpaint" in card
+    # the picture is the frame the backend cuts for the job: the asset at the clip's trim start, asked for lazily
+    assert 'src="/api/assets/a1/frame?t=1.5"' in card and 'loading="lazy"' in card
+    assert "data-inpaint-canvas" in card and "data-inpaint-brush" in card and "data-inpaint-clear" in card
+    assert 'name="prompt"' in card and 'maxlength="300"' in card and "required" in card
+    assert HELP["inpaint_help"] in card and 'id="inpaint-note"' in card and "hx-on::response-error" in card
+    assert "disabled" not in card and "chip" not in card.split("</h3>")[1].split("</div>")[0]
+    assert 'hx-trigger="every 3s"' not in html
+    assert 'src="/api/assets/a1/frame?t=0"' in _inpaint(tools(selected_clip={"id": "c1"}))
+
+
+def test_every_control_can_be_reached_and_is_named_and_the_canvas_says_what_it_is(tools):
+    for card in (_inpaint(tools()), _sketch(tools())):
+        seen = _Controls()
+        seen.feed(card)
+        for tag, a in seen.controls:
+            if tag == "input":                               # a visible label points at it
+                assert a.get("id") in seen.labelled, a
+                assert a.get("tabindex") != "-1" and "hidden" not in a
+            elif tag == "img":
+                assert a.get("alt")
+            elif tag == "canvas":                            # named, and described by the paragraph under it
+                assert a.get("role") == "img" and a.get("aria-label") and a.get("aria-describedby") == "inpaint-canvas-help"
+        assert [a.get("type") for tag, a in seen.controls if tag == "button"].count("button") <= 1   # Clear; the rest submit
+    card = _inpaint(tools())
+    helptext = card.split('id="inpaint-canvas-help"')[1].split("</p>")[0]
+    assert "mark the part to redraw" in helptext and "cannot be done from the keyboard" in helptext
+    assert 'role="status">Nothing is painted yet.' in helptext       # what the script updates for a screen reader
+    assert ">Clear paint<" in card and "Brush size" in card and "What should be there" in card
+    assert "</canvas>" in card and "needs a browser" in card.split("<canvas")[1].split("</canvas>")[0]   # the fallback text
+
+
+def test_nothing_in_the_two_cards_is_marked_to_be_kept_across_swaps(tools):
+    """htmx 2.0.4 moves an hx-preserve element into every response that names it, and the card's poll throws its
+    response away (hx-swap="none"): a kept block left the page at the first poll (browser check, 2026-12-02)."""
+    html = tools(inpaint={"status": "queued", "error": None})
+    assert " hx-preserve" not in html           # nor the Animate card's Motion and Seed, which vanished the same way
+    assert 'id="anim-motion"' in html and 'id="anim-seed"' in html
+
+
+def test_the_sketch_card_takes_a_drawing_or_none_and_a_prompt(tools):
+    card = _sketch(tools())
+    assert 'hx-post="/api/clips/c1/sketch"' in card and 'hx-encoding="multipart/form-data"' in card
+    assert 'type="file"' in card and 'name="drawing"' in card and 'accept="image/png,image/jpeg"' in card
+    assert "required" not in card.split('name="drawing"')[1].split(">")[0]          # no file: the clip's frame is traced
+    assert "this clip's first frame is traced" in card
+    assert 'name="prompt"' in card and "Make picture" in card and HELP["sketch_help"] in card
+    assert 'id="sketch-note"' in card and "disabled" not in card
+
+
+@pytest.mark.parametrize("name, card", [("inpaint", _inpaint), ("sketch", _sketch)])
+def test_queued_running_failed_and_done_read_like_the_upscale_card(tools, name, card):
+    job = {"status": "queued", "error": None, "kind": f"{name}_still"}
+    on = tools(**{name: job})
+    assert 'hx-trigger="every 3s"' in on and "Queued…" in card(on) and card(on).count("disabled") == 1
+    off = card(tools(**{name: job}, kaggle_online=False))
+    assert "Queued until the studio is back online" in off and "Queued…" not in off
+    running = {"status": "running", "error": None}
+    assert "Working on the cloud GPU" in card(tools(**{name: running}))
+    offline = card(tools(**{name: running, f"{name}_offline": True}))
+    assert "it will resume when it is back" in offline and offline.count("disabled") == 1
+    stuck = card(tools(**{name: running, f"{name}_offline": True, f"{name}_stuck": True}))
+    assert "to start it again; nothing is charged twice." in stuck and "disabled" not in stuck
+    failed = card(tools(**{name: {"status": "failed", "error": "The cloud GPU <b>ran out of memory</b>."}}))
+    assert "chip-err" in failed and "&lt;b&gt;ran out of memory" in failed and "Nothing was charged for it." in failed
+    assert "disabled" not in failed
+    done = card(tools(**{name: {"status": "done", "error": None}}))
+    assert "chip-ok" in done and "in Uploads" in done and 'href="/projects/p1?clip=c1&amp;panel=media"' in done
+    # one card's job says nothing in the others
+    other = _sketch(on) if name == "inpaint" else _inpaint(on)
+    assert "Queued" not in other and "disabled" not in other and "Queued" not in on.split("Upscale <span")[1]
+    note = card(tools(**{f"{name}_note": "An inpaint of this clip is already waiting."}))
+    assert 'role="status">An inpaint of this clip is already waiting.' in note
+
+
+class _Ancestors(HTMLParser):
+    """For every element: the ids of the elements it sits in."""
+    VOID = {"input", "br", "img", "hr", "meta", "link", "path"}
+
+    def __init__(self):
+        super().__init__()
+        self.stack, self.seen = [], []
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        self.seen.append((a.get("id") or a.get("name") or next((k for k in a if k.startswith("data-inpaint-")), None),
+                          [i for i in self.stack if i]))
+        if tag not in self.VOID:
+            self.stack.append(a.get("id"))
+
+    def handle_endtag(self, tag):
+        if tag not in self.VOID:
+            self.stack.pop()
+
+
+def test_the_poll_swaps_the_status_and_the_button_never_the_paint_the_file_or_the_words(tools):
+    html = tools(inpaint={"status": "queued", "error": None}, sketch={"status": "running", "error": None})
+    poll = html.split('id="ai-tools-poll"')[1].split(">")[0]
+    regions = {r[1:] for r in poll.split('hx-select-oob="')[1].split('"')[0].split(",")}
+    assert {"ai-inpaint-status", "ai-inpaint-actions", "ai-sketch-status", "ai-sketch-actions"} <= regions
+    for region in regions:
+        assert html.count(f'id="{region}"') == 1, region
+    walk = _Ancestors()
+    walk.feed(html)
+    assert walk.stack == []                                                 # the markup is balanced
+    inside = {name: ids for name, ids in walk.seen if name}
+    for kept in ("data-inpaint-canvas", "data-inpaint-frame", "inpaint-brush", "inpaint-prompt", "inpaint-note",
+                 "sketch-drawing", "sketch-prompt", "sketch-note", "inpaint-canvas-help"):
+        assert inside[kept][0] == "ai-tools-card" and not regions & set(inside[kept]), kept
+
+
+def test_the_painting_script_is_loaded_by_the_editor_and_sends_the_canvas_as_the_mask():
+    editor = (TEMPLATES_DIR / "editor.html").read_text(encoding="utf-8")
+    assert '<script src="/static/app/inpaint.js" defer></script>' in editor
+    js = (STATIC_DIR / "app" / "inpaint.js").read_text(encoding="utf-8")
+    for hook in ("[data-inpaint-canvas]", "[data-inpaint-frame]", "[data-inpaint-brush]", "[data-inpaint-clear]",
+                 "[data-inpaint-state]", "form[data-inpaint]"):
+        assert hook in js, hook
+    # listeners on the document (the card is replaced after every press), pointer events (mouse, touch, pen), the
+    # canvas at the frame's own size, the mask as a PNG file field, and no request with nothing painted
+    assert js.count("document.addEventListener(") >= 4 and "pointerdown" in js and "pointermove" in js
+    assert "naturalWidth" in js and 'formData.set("mask"' in js and '"image/png"' in js
+    assert "e.preventDefault();" in js.split("htmx:configRequest")[1] and "Paint over the part of the picture to change first." in js
+    assert "http://" not in js and "https://" not in js and "eval(" not in js
