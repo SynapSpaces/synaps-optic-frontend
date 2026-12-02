@@ -11,6 +11,12 @@ from optic_frontend import STATIC_DIR, TEMPLATES_DIR
 HELP = {"inpaint_help": "Paint over a part of the first frame.", "sketch_help": "A drawing and a sentence become a picture."}
 
 
+# what the backend passes (dashboard._upscale_ctx): field, legend, value -> label, the value chosen at first
+CHOICES = [("light", "Light from", {"left": "Left", "right": "Right", "behind": "Behind (rim light)"}, "left"),
+           ("strength", "Strength", {"soft": "Soft", "medium": "Medium", "strong": "Strong"}, "medium"),
+           ("warmth", "Colour of the light", {"cool": "Cool", "neutral": "Neutral", "warm": "Warm"}, "neutral")]
+
+
 @pytest.fixture
 def tools(jinja_env):
     tpl = jinja_env.get_template("partials/ai_tools.html")
@@ -19,7 +25,8 @@ def tools(jinja_env):
         ctx = {"request": None, "selected_clip": {"id": "c1", "source_start": 1.5}, "selected_asset": {"id": "a1"},
                "project_id": "p1", "transcript": None, "animation": None, "active_animations": 0, "has_srt": False,
                "selected_asset_analyzed": False, "gpu_online": True, "upscale": None, "kaggle_online": True,
-               "upscale_help": "Twice the size.", "inpaint": None, "sketch": None, **HELP}
+               "upscale_help": "Twice the size.", "inpaint": None, "sketch": None, "relight": None,
+               "relight_help": "The first frame under a new light.", "relight_choices": CHOICES, **HELP}
         return tpl.render(**{**ctx, **over})
     return _render
 
@@ -28,8 +35,12 @@ def _inpaint(html: str) -> str:
     return html.split("Inpaint <span")[1].split("Sketch to image <span")[0]
 
 
+def _relight(html: str) -> str:
+    return html.split("Relight <span")[1].split("Upscale <span")[0]
+
+
 def _sketch(html: str) -> str:
-    return html.split("Sketch to image <span")[1].split("Upscale <span")[0]
+    return html.split("Sketch to image <span")[1].split("Relight <span")[0]
 
 
 class _Controls(HTMLParser):
@@ -101,7 +112,7 @@ def test_the_sketch_card_takes_a_drawing_or_none_and_a_prompt(tools):
     assert 'id="sketch-note"' in card and "disabled" not in card
 
 
-@pytest.mark.parametrize("name, card", [("inpaint", _inpaint), ("sketch", _sketch)])
+@pytest.mark.parametrize("name, card", [("inpaint", _inpaint), ("sketch", _sketch), ("relight", _relight)])
 def test_queued_running_failed_and_done_read_like_the_upscale_card(tools, name, card):
     job = {"status": "queued", "error": None, "kind": f"{name}_still"}
     on = tools(**{name: job})
@@ -120,8 +131,9 @@ def test_queued_running_failed_and_done_read_like_the_upscale_card(tools, name, 
     done = card(tools(**{name: {"status": "done", "error": None}}))
     assert "chip-ok" in done and "in Uploads" in done and 'href="/projects/p1?clip=c1&amp;panel=media"' in done
     # one card's job says nothing in the others
-    other = _sketch(on) if name == "inpaint" else _inpaint(on)
-    assert "Queued" not in other and "disabled" not in other and "Queued" not in on.split("Upscale <span")[1]
+    for other in (_inpaint, _sketch, _relight):
+        assert other is card or ("Queued" not in other(on) and "disabled" not in other(on))
+    assert "Queued" not in on.split("Upscale <span")[1]
     note = card(tools(**{f"{name}_note": "An inpaint of this clip is already waiting."}))
     assert 'role="status">An inpaint of this clip is already waiting.' in note
 
@@ -181,10 +193,65 @@ def test_a_refusal_without_a_sentence_of_its_own_still_leaves_one_in_the_cards_n
     """A 422 or 429 carries the route's sentence as JSON; a 500 or a dropped connection carries nothing the
     handler can read, and the note stayed empty (review, 2026-12-02)."""
     html = tools()
-    for name, card in (("inpaint", _inpaint(html)), ("sketch", _sketch(html)), ("upscale", html.split("Upscale <span")[1])):
+    for name, card in (("inpaint", _inpaint(html)), ("sketch", _sketch(html)), ("relight", _relight(html)),
+                       ("upscale", html.split("Upscale <span")[1])):
         form = card.split(f'hx-post="/api/clips/c1/{name}"')[1].split(">")[0]
         assert f"getElementById('{name}-note').textContent = ''" in form.split("hx-on::response-error")[0]
         error = form.split('hx-on::response-error="')[1].split('"')[0]
         assert "JSON.parse(event.detail.xhr.responseText).detail" in error and "typeof d === 'string' ? d :" in error
         assert "The studio could not take this just now. Try again in a moment." in error
         assert "The studio could not be reached." in form.split('hx-on::send-error="')[1].split('"')[0]
+
+
+# ----------------------------------------------------------------------------- relight (list item B8)
+class _Selects(HTMLParser):
+    """Every select with its options (value, selected, text), and the `for` of every label."""
+
+    def __init__(self):
+        super().__init__()
+        self.selects, self.labelled, self._open = {}, set(), None
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "label" and a.get("for"):
+            self.labelled.add(a["for"])
+        elif tag == "select":
+            self._open = self.selects.setdefault(a["name"], {"id": a.get("id"), "options": []})
+        elif tag == "option" and self._open is not None:
+            self._open["options"].append([a["value"], "selected" in a, ""])
+
+    def handle_data(self, data):
+        if self._open is not None and self._open["options"] and data.strip():
+            self._open["options"][-1][2] += data.strip()
+
+    def handle_endtag(self, tag):
+        if tag == "select":
+            self._open = None
+
+
+def test_the_relight_card_offers_three_labelled_choices_and_nothing_to_type(tools):
+    card = _relight(tools())
+    assert 'hx-post="/api/clips/c1/relight"' in card and "The first frame under a new light." in card
+    assert 'type="text"' not in card and "<textarea" not in card and 'type="file"' not in card
+    seen = _Selects()
+    seen.feed(card)
+    assert list(seen.selects) == ["light", "strength", "warmth"]
+    for (field, legend, choices, chosen), select in zip(CHOICES, seen.selects.values()):
+        assert select["id"] == f"relight-{field}" and select["id"] in seen.labelled and f">{legend}</label>" in card
+        assert [(v, text) for v, _, text in select["options"]] == list(choices.items())
+        assert [v for v, selected, _ in select["options"] if selected] == [chosen]
+    assert 'id="relight-submit"' in card and 'id="relight-note"' in card and "disabled" not in card
+    assert ">\n                        Relight\n" in card and 'hx-trigger="every 3s"' not in tools()
+
+
+def test_the_poll_follows_a_relight_and_leaves_its_choices_alone(tools):
+    html = tools(relight={"status": "running", "error": None})
+    poll = html.split('id="ai-tools-poll"')[1].split(">")[0]
+    regions = {r[1:] for r in poll.split('hx-select-oob="')[1].split('"')[0].split(",")}
+    assert 'hx-trigger="every 3s"' in poll and {"ai-relight-status", "ai-relight-actions"} <= regions
+    walk = _Ancestors()
+    walk.feed(html)
+    inside = {name: ids for name, ids in walk.seen if name}
+    for kept in ("relight-light", "relight-strength", "relight-warmth", "relight-note"):
+        assert inside[kept][0] == "ai-tools-card" and not regions & set(inside[kept]), kept
+    assert inside["relight-submit"][-1] == "ai-relight-actions"

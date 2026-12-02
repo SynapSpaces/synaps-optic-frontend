@@ -38,10 +38,11 @@
               or (upscale and upscale.status in ('queued', 'running'))
               or (inpaint and inpaint.status in ('queued', 'running'))
               or (sketch and sketch.status in ('queued', 'running'))
+              or (relight and relight.status in ('queued', 'running'))
               or active_animations %}
          hx-get="/partials/clips/{{ selected_clip.id }}/ai_tools"
          hx-trigger="every 3s" hx-swap="none"
-         hx-select-oob="#ai-tools-poll,#ai-captions,#ai-srt-actions,#ai-animate-status,#ai-animate-actions,#ai-upscale-status,#ai-upscale-actions,#ai-inpaint-status,#ai-inpaint-actions,#ai-sketch-status,#ai-sketch-actions"
+         hx-select-oob="#ai-tools-poll,#ai-captions,#ai-srt-actions,#ai-animate-status,#ai-animate-actions,#ai-upscale-status,#ai-upscale-actions,#ai-inpaint-status,#ai-inpaint-actions,#ai-sketch-status,#ai-sketch-actions,#ai-relight-status,#ai-relight-actions"
          {% endif %}></div>
     <h2 class="mb-3 text-xs text-fg-2">AI tools · selected clip</h2>
 
@@ -334,6 +335,43 @@
                 </div>
             </form>
             <p id="sketch-note" class="mt-1 text-xs text-fg-2" role="status">{{ sketch_note or '' }}</p>
+        </div>
+
+        {# Relight (backend POST /api/clips/{id}/relight, list item B8): this clip's first frame under a new light,
+           as a new still. Three choices and nothing typed: `relight_choices` is (field, legend, value -> label,
+           the value chosen at first) for each, and the route takes those values and no others. Same job, same
+           states and the same poll rule as the cards around it. #}
+        <div class="rounded-card panel p-3">
+            <div id="ai-relight-status">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-medium text-fg-1">Relight <span class="ml-1 tag">GPU</span></h3>
+                {{ job_chip(relight) }}
+            </div>
+            <p class="mt-1 text-xs text-fg-2">{{ relight_help }}</p>
+            {% call job_state(relight, relight_offline, relight_stuck, kaggle_online, 'The relight failed.', 'Press Relight to start it again') %}
+            <p class="mt-2 text-xs text-fg-2">Done: the new still is in Uploads, named “Relight …”.
+                <a href="/projects/{{ project_id }}?clip={{ selected_clip.id }}&amp;panel=media" class="tlink">Open Uploads to see it</a></p>
+            {% endcall %}
+            </div>
+
+            <form class="mt-3"
+                  hx-post="/api/clips/{{ selected_clip.id }}/relight" hx-target="#ai-tools-card" hx-swap="outerHTML"
+                  {{ note_events('relight-note') }}>
+                {% for field, legend, choices, chosen in relight_choices %}
+                <label for="relight-{{ field }}" class="{% if not loop.first %}mt-2 {% endif %}block text-xs text-fg-2">{{ legend }}</label>
+                <select id="relight-{{ field }}" name="{{ field }}" class="select select-sm mt-1 w-full text-sm">
+                    {% for value, label in choices.items() %}
+                    <option value="{{ value }}"{% if value == chosen %} selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+                {% endfor %}
+                <div id="ai-relight-actions" class="mt-2">
+                    <button id="relight-submit" class="btn btn-primary btn-sm" {% if relight and relight.status in ('queued', 'running') and not relight_stuck %}disabled{% endif %}>
+                        Relight
+                    </button>
+                </div>
+            </form>
+            <p id="relight-note" class="mt-1 text-xs text-fg-2" role="status">{{ relight_note or '' }}</p>
         </div>
 
         {# Upscale (backend gen_video/upscale.py): a copy at twice the size, made on the cloud GPU lane and added to
