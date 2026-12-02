@@ -69,7 +69,7 @@
     <li class="card p-4 grid gap-4 md:grid-cols-[280px_1fr]">
       <div class="relative self-start overflow-hidden rounded-widget bg-gray-100">
         <img src="/demos/{{ demo.id }}/steps/{{ s.id }}.jpg" alt="{{ s.caption }}" loading="lazy" class="block w-full">
-        <span aria-hidden="true" class="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink ring-2 ring-white" style="left: {{ s.x }}%; top: {{ s.y }}%"></span>
+        <span aria-hidden="true" class="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0d0d0d] ring-2 ring-white" style="left: {{ s.x }}%; top: {{ s.y }}%"></span>
       </div>
       <div class="grid gap-3 content-start min-w-0">
         <form method="post" action="/api/demos/{{ demo.id }}/steps/{{ s.id }}" class="grid gap-2">
