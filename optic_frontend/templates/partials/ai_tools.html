@@ -3,6 +3,12 @@
    (and whether the lane is there to take it), working (`offline`: its worker stopped beating; `stuck`: for so
    long that asking again is allowed, `again` says how), failed with the reason, or the caller's own line when
    it is done. #}
+{# A form of these cards: its note is emptied when a request leaves, and a refusal (which htmx does not swap in)
+   is written into it: the route's own sentence when the answer carries one, a plain one for anything else (a
+   500 with no JSON, no connection), so a press never ends in silence. #}
+{% macro note_events(note) %}hx-on::before-request="document.getElementById('{{ note }}').textContent = ''"
+                  hx-on::response-error="var d; try { d = JSON.parse(event.detail.xhr.responseText).detail } catch (e) {} document.getElementById('{{ note }}').textContent = typeof d === 'string' ? d : 'The studio could not take this just now. Try again in a moment.'"
+                  hx-on::send-error="document.getElementById('{{ note }}').textContent = 'The studio could not be reached. Check the connection and try again.'"{% endmacro %}
 {% macro job_chip(job) %}{% if job %}
                 <span class="chip
                     {% if job.status == 'done' %}chip-ok
@@ -261,8 +267,7 @@
             <form class="mt-3" data-inpaint
                   hx-post="/api/clips/{{ selected_clip.id }}/inpaint" hx-encoding="multipart/form-data"
                   hx-target="#ai-tools-card" hx-swap="outerHTML"
-                  hx-on::before-request="document.getElementById('inpaint-note').textContent = ''"
-                  hx-on::response-error="try { document.getElementById('inpaint-note').textContent = JSON.parse(event.detail.xhr.responseText).detail } catch (e) {}">
+                  {{ note_events('inpaint-note') }}>
                 {# No hx-preserve on the paint or the words, although a press of another button of this card
                    replaces them: htmx 2.0.4 moves a kept element INTO every response that names it, and the
                    poll's response is thrown away (hx-swap="none"), so the block left the page at the first poll
@@ -316,8 +321,7 @@
             <form class="mt-3"
                   hx-post="/api/clips/{{ selected_clip.id }}/sketch" hx-encoding="multipart/form-data"
                   hx-target="#ai-tools-card" hx-swap="outerHTML"
-                  hx-on::before-request="document.getElementById('sketch-note').textContent = ''"
-                  hx-on::response-error="try { document.getElementById('sketch-note').textContent = JSON.parse(event.detail.xhr.responseText).detail } catch (e) {}">
+                  {{ note_events('sketch-note') }}>
                 <label for="sketch-drawing" class="block text-xs text-fg-2">Drawing (PNG or JPEG). Without one, this clip's first frame is traced.</label>
                 <input type="file" id="sketch-drawing" name="drawing" accept="image/png,image/jpeg" class="mt-1 block w-full text-xs text-fg-2">
                 <label for="sketch-prompt" class="mt-2 block text-xs text-fg-2">What the picture shows</label>
@@ -356,8 +360,7 @@
 
             <form id="ai-upscale-actions" class="mt-3 flex items-center gap-2 flex-wrap"
                   hx-post="/api/clips/{{ selected_clip.id }}/upscale" hx-target="#ai-tools-card" hx-swap="outerHTML"
-                  hx-on::before-request="document.getElementById('upscale-note').textContent = ''"
-                  hx-on::response-error="try { document.getElementById('upscale-note').textContent = JSON.parse(event.detail.xhr.responseText).detail } catch (e) {}">
+                  {{ note_events('upscale-note') }}>
                 <button class="btn btn-primary btn-sm" name="mode" value="clip" {% if upscale_busy %}disabled{% endif %}>
                     Upscale clip
                 </button>

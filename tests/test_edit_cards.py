@@ -175,3 +175,16 @@ def test_the_painting_script_is_loaded_by_the_editor_and_sends_the_canvas_as_the
     assert "naturalWidth" in js and 'formData.set("mask"' in js and '"image/png"' in js
     assert "e.preventDefault();" in js.split("htmx:configRequest")[1] and "Paint over the part of the picture to change first." in js
     assert "http://" not in js and "https://" not in js and "eval(" not in js
+
+
+def test_a_refusal_without_a_sentence_of_its_own_still_leaves_one_in_the_cards_note(tools):
+    """A 422 or 429 carries the route's sentence as JSON; a 500 or a dropped connection carries nothing the
+    handler can read, and the note stayed empty (review, 2026-12-02)."""
+    html = tools()
+    for name, card in (("inpaint", _inpaint(html)), ("sketch", _sketch(html)), ("upscale", html.split("Upscale <span")[1])):
+        form = card.split(f'hx-post="/api/clips/c1/{name}"')[1].split(">")[0]
+        assert f"getElementById('{name}-note').textContent = ''" in form.split("hx-on::response-error")[0]
+        error = form.split('hx-on::response-error="')[1].split('"')[0]
+        assert "JSON.parse(event.detail.xhr.responseText).detail" in error and "typeof d === 'string' ? d :" in error
+        assert "The studio could not take this just now. Try again in a moment." in error
+        assert "The studio could not be reached." in form.split('hx-on::send-error="')[1].split('"')[0]
