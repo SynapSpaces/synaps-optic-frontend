@@ -9,7 +9,7 @@
    3. Pages and htmx partials are network-first with a short fallback: when the network fails, a navigation shows
       the offline page; a partial fails as the network would (htmx keeps the current content).
    4. Nothing under /api, /auth, /admin or /static/music is ever cached. */
-const VERSION = "optic-shell-v2";
+const VERSION = "optic-shell-v3";
 const SHELL = [
   "/static/ds/synapspaces.css",
   "/static/ds/fonts-ext.css",

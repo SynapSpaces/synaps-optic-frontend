@@ -87,7 +87,8 @@
    other item), the voice a select of `persona_voices` ([(code, label)]) with "Default voice" first, the text
    limits from `persona_max`. The card says that a persona is fictional and that the look is a description, not
    a locked face, and on an approved persona that a change to its fields or name sends it back to review (the
-   backend does that on save). In the right column after Status a "Persona video" card (`id="persona-video"`): on an approved
+   backend does that on save, and marks it `meta.review_why` "edited" until the next status move: the card
+   then says why it is in review). In the right column after Status a "Persona video" card (`id="persona-video"`): on an approved
    persona with a look, a form posting prompt, target_duration_s, aspect and the hidden `persona` (the item id)
    to /api/gen/plans; otherwise the note to describe the look or to approve first. A persona has no Agents
    card: the marketing agents write posts and slides, which would replace the persona's fields. #}
@@ -308,6 +309,8 @@
         <p class="ss-body-sm">A persona is a fictional presenter. The title above is its name. Do not describe a real person, and do not use a real person's name.</p>
         {% if item.status == 'approved' %}
         <p class="ss-meta" id="persona-approved-note">This persona is approved. If you change its fields or its name, it goes back to review and must be approved again before it presents a video.</p>
+        {% elif item.status == 'review' and (item.meta or {}).review_why == 'edited' %}
+        <p class="ss-meta" id="persona-edited-note" role="status">You changed this persona after it was approved, so it is back in review. Approve it again before it presents a video.</p>
         {% endif %}
         <label class="field">
           <span class="field-label">Look <span class="field-hint">· who appears on screen, in words</span></span>

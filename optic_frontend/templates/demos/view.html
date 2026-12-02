@@ -2,8 +2,9 @@
    open, so it is a standalone document, not the app shell. No session, no navigation into the app, no htmx.
    Context: request, title, steps ([{caption, x, y (percent of the image), src (/d/<token>/steps/<id>.jpg)}]).
    It is served under a CSP that allows only this site's own stylesheet, images and static script, so the
-   only script is static/app/demo-viewer.js: it shows one step at a time (hotspot, Back / Next, arrow keys).
-   Without script every step is simply shown in order and the controls stay hidden.
+   only script is static/app/demo-viewer.js: it shows one step at a time (hotspot, Back / Next, arrow keys; on a phone
+   "Zoom in" enlarges the picture inside its frame). The step positions are inline `style` attributes, which
+   the CSP's style-src 'unsafe-inline' allows. Without script every step is simply shown in order and the controls stay hidden.
    Title and captions are the owner's text: printed escaped, never marked safe, and the script only ever moves them
    with textContent. The hotspot is a real button with a label; each image's alt is its caption. Colours are
    tokens; the pulse stops under prefers-reduced-motion. #}<!doctype html>
@@ -17,22 +18,46 @@
     <link rel="stylesheet" href="/static/ds/synapspaces.css">
     <style>
         [hidden] { display: none !important; }
+        /* Dark theme from the system setting alone (no toggle: this page runs no theme script). The same
+           reversed neutral scale as base.html's dark theme; every colour below is one of these tokens. */
+        @media (prefers-color-scheme: dark) {
+            :root { color-scheme: dark;
+                    --white: #0e0e0e;  --gray-50: #181818;  --gray-100: #222222;  --gray-200: #2b2b2b;  --gray-300: #3a3a3a;
+                    --gray-400: #5c5c5c;  --gray-500: #7d7d7d;  --gray-600: #a8a8a8;  --ink: #f2f2f2; }
+        }
         body { margin: 0; background: var(--surface-page); color: var(--fg-1); }
         .demo { box-sizing: border-box; max-width: 1120px; margin: 0 auto;
                 padding: 24px max(16px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
         .demo h1 { margin: 0 0 16px; overflow-wrap: anywhere; }
         .step { margin: 0 0 32px; }
-        .shot { position: relative; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-card); }
+        .shot { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-card); }
+        .shot-in { position: relative; border-radius: inherit; }
         .shot img { display: block; width: 100%; height: auto; border-radius: inherit; }
         /* A 44px target centred on the clicked place. The marker is a ring, not a dot, so the thing to click
-           stays readable under it; the white edges keep it visible on a dark screen. */
-        .hotspot { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0;
+           stays readable under it; the edges in the page colour keep it visible on any screenshot. The ring
+           is sized from the picture's width (2.6% of it, 14 to 30px), so on a phone it marks one item, not
+           three; 26px where container units are not supported. The target stays 44px at every size. */
+        .hotspot { --ring: 26px; position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; padding: 0; border: 0;
                    border-radius: var(--radius-pill); background: transparent; cursor: pointer; }
-        .hotspot::before, .hotspot::after { content: ""; position: absolute; inset: 9px; border-radius: inherit; }
-        .hotspot::before { border: 3px solid var(--fg-1); box-shadow: 0 0 0 2px var(--surface-page), inset 0 0 0 2px var(--surface-page); }
+        @supports (width: 1cqw) {
+            .shot-in { container-type: inline-size; }
+            .hotspot { --ring: clamp(14px, 2.6cqw, 30px); }
+        }
+        .hotspot::before, .hotspot::after { content: ""; position: absolute; inset: calc(50% - var(--ring) / 2); border-radius: inherit; }
+        .hotspot::before { border: 2px solid var(--fg-1); box-shadow: 0 0 0 2px var(--surface-page), inset 0 0 0 1px var(--surface-page); }
         .hotspot::after { border: 2px solid var(--fg-1); box-shadow: 0 0 0 1px var(--surface-page); animation: hotspot-pulse 1.6s var(--ease-standard, ease-out) infinite; }
         .hotspot:focus-visible { outline: 2px solid var(--fg-1); outline-offset: 2px; box-shadow: 0 0 0 2px var(--surface-page); }
-        @keyframes hotspot-pulse { from { transform: scale(1); opacity: 1; } to { transform: scale(2.4); opacity: 0; } }
+        @keyframes hotspot-pulse { from { transform: scale(1); opacity: 1; } to { transform: scale(2); opacity: 0; } }
+        /* "Zoom in" (a phone only): the picture at 2.5 times the width inside its frame, which then scrolls;
+           the script brings the marker into view. */
+        @media (min-width: 700px) { [data-zoom] { display: none; } }
+        @media (max-width: 699px) {
+            .zoomed .shot { overflow: auto; }
+            .zoomed .shot-in { width: 250%; }
+            .controls { gap: 8px; }
+            .controls .btn, .controls .ss-meta { min-width: 0; }
+            .controls .btn { padding: 0 14px; white-space: nowrap; }
+        }
         .step-caption { margin: 12px 0 0; font: var(--type-intro); color: var(--fg-1); overflow-wrap: anywhere; }
         .step-caption .ss-meta { display: block; margin-bottom: 2px; }
         .controls { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 16px;
@@ -55,11 +80,11 @@
   {% endif %}
   {% for s in steps %}
   <section class="step" data-step aria-label="Step {{ loop.index }} of {{ steps | length }}">
-    <div class="shot">
+    <div class="shot"><div class="shot-in">
       <img src="{{ s.src }}" alt="{{ s.caption }}"{% if not loop.first %} loading="lazy"{% endif %}>
       <button type="button" class="hotspot" data-next style="left: {{ s.x }}%; top: {{ s.y }}%"
               aria-label="{% if loop.last %}Last step. Start the demo again{% else %}Click here to go to step {{ loop.index + 1 }}{% endif %}"></button>
-    </div>
+    </div></div>
     <p class="step-caption"><span class="ss-meta">Step {{ loop.index }} of {{ steps | length }}</span><span data-caption>{{ s.caption }}</span></p>
   </section>
   {% endfor %}
@@ -69,6 +94,7 @@
   <button type="button" class="btn" data-back>Back</button>
   <span class="ss-meta" data-count aria-hidden="true"></span>
   <button type="button" class="btn btn-primary" data-forward>Next</button>
+  <button type="button" class="btn" data-zoom aria-pressed="false">Zoom in</button>
 </nav>
 <p class="sr-only" aria-live="polite" data-live></p>
 <script src="/static/app/demo-viewer.js" defer></script>

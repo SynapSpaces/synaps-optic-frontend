@@ -73,6 +73,6 @@ Browser tests (Playwright, `tests/e2e/`) open the pages in Chromium: `pip instal
 
 The backend pins this package by git tag (currently `v0.3.9`).
 
-1. Bump `version` in `pyproject.toml` and `__version__` in `optic_frontend/__init__.py`.
+1. Bump `version` in `pyproject.toml` (the only place the version is written).
 2. Commit, then tag: `git tag v0.1.1 && git push --tags`.
 3. Update the pin in `synaps-optic-backend`.

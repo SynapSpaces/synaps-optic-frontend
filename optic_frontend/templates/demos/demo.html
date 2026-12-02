@@ -6,7 +6,8 @@
    is a plain post that comes back to this page.
    One black button: "Create share link" while private; once shared the link is shown and "Revoke" sits
    behind the inline confirm. Step images come from /demos/<id>/steps/<step id>.jpg (session only); the dot
-   on a thumbnail marks the place the viewer will press. Title and captions are the user's text: printed
+   on a thumbnail marks the place the viewer will press, and the owner can move it: a click on the picture or
+   the two number fields (percent of the picture), saved by "Save position" (action=place, x, y). Title and captions are the user's text: printed
    escaped, never marked safe. #}
 {% block title %}{{ demo.title }} · Synaps Optic{% endblock %}
 {% block content %}
@@ -66,8 +67,8 @@
 
   <ol class="grid gap-3 list-none p-0 m-0">
     {% for s in demo.steps %}
-    <li class="card p-4 grid gap-4 md:grid-cols-[280px_1fr]">
-      <div class="relative self-start overflow-hidden rounded-widget bg-gray-100">
+    <li id="step-{{ s.id }}" class="card p-4 grid gap-4 md:grid-cols-[280px_1fr]">
+      <div class="relative self-start overflow-hidden rounded-widget bg-gray-100 cursor-crosshair" data-place="place-{{ s.id }}">
         <img src="/demos/{{ demo.id }}/steps/{{ s.id }}.jpg" alt="{{ s.caption }}" loading="lazy" class="block w-full">
         <span aria-hidden="true" class="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0d0d0d] ring-2 ring-white" style="left: {{ s.x }}%; top: {{ s.y }}%"></span>
       </div>
@@ -79,6 +80,21 @@
             <input class="input" name="caption" value="{{ s.caption }}" maxlength="{{ caption_max }}">
           </label>
           <div><button type="submit" class="btn btn-secondary btn-sm">Save caption</button></div>
+        </form>
+        <form id="place-{{ s.id }}" method="post" action="/api/demos/{{ demo.id }}/steps/{{ s.id }}" class="grid gap-2">
+          <input type="hidden" name="action" value="place">
+          <div class="flex flex-wrap items-end gap-2">
+            <label class="field">
+              <span class="field-label">Marker <span class="field-hint">% from the left</span></span>
+              <input class="input input-sm w-24" type="number" name="x" value="{{ s.x }}" min="0" max="100" step="any" required>
+            </label>
+            <label class="field">
+              <span class="field-label"><span class="field-hint">% from the top</span></span>
+              <input class="input input-sm w-24" type="number" name="y" value="{{ s.y }}" min="0" max="100" step="any" required>
+            </label>
+            <button type="submit" class="btn btn-secondary btn-sm">Save position</button>
+          </div>
+          <p class="ss-meta">Click the picture to put the marker on the thing to press, or type the two numbers. Nothing changes until you save.</p>
         </form>
         <div class="flex flex-wrap items-center gap-2">
           <form method="post" action="/api/demos/{{ demo.id }}/steps/{{ s.id }}">
@@ -121,4 +137,21 @@
     </details>
   </div>
 </section>
+<script>
+  // A click or tap on a step's picture moves its marker there and fills that step's two position fields;
+  // typing in the fields moves it too. "Save position" posts them (action=place); nothing is saved before.
+  document.querySelectorAll("[data-place]").forEach(function (box) {
+    var form = document.getElementById(box.dataset.place), dot = box.querySelector("span");
+    function show() { dot.style.left = form.elements.x.value + "%"; dot.style.top = form.elements.y.value + "%"; }
+    function percent(at, start, size) { return (Math.min(1, Math.max(0, (at - start) / size)) * 100).toFixed(1); }
+    box.addEventListener("click", function (event) {
+      var r = box.getBoundingClientRect();
+      form.elements.x.value = percent(event.clientX, r.left, r.width);
+      form.elements.y.value = percent(event.clientY, r.top, r.height);
+      show();
+      form.querySelector("button").focus();      // Enter saves
+    });
+    form.addEventListener("input", show);
+  });
+</script>
 {% endblock %}

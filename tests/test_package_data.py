@@ -2,7 +2,8 @@
 and every template must at least compile under the backend's Jinja2 setup."""
 from optic_frontend import MUSIC_DIR, STATIC_DIR, TEMPLATES_DIR
 
-EXPECTED_TEMPLATE_COUNT = 54  # +demos/index.html, demos/demo.html and demos/view.html (interactive demos; view is standalone),
+EXPECTED_TEMPLATE_COUNT = 55  # +error.html (what a browser gets for a refused or failed page request),
+                              # +demos/index.html, demos/demo.html and demos/view.html (interactive demos; view is standalone),
                               # +admin/audit.html (the owner's audit log),
                               #+partials/brand.html (logo), +gen/plan.html and partials/gen_plan.html (generated-video plan review),
                               # +platform/module.html, platform/item.html, platform/approvals.html and partials/platform_runs.html (platform modules),

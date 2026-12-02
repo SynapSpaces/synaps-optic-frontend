@@ -1,5 +1,6 @@
 /* The shared demo viewer (templates/demos/view.html, served at /d/<token>). The page arrives with every step
    in order; this shows one at a time. The hotspot or Next moves on, Back goes back, the arrow keys do both.
+   "Zoom in" (shown on a phone) enlarges the picture inside its frame and keeps the marker in view.
    The page's CSP allows no inline script, so this file is all of it. Captions are the owner's text: they are
    only ever moved with textContent. */
 (function () {
@@ -11,6 +12,7 @@
   var forward = controls.querySelector("[data-forward]");
   var count = controls.querySelector("[data-count]");
   var live = document.querySelector("[data-live]");
+  var zoom = controls.querySelector("[data-zoom]");
   var last = steps.length - 1;
   var at = 0;
 
@@ -23,6 +25,14 @@
     count.textContent = "Step " + (at + 1) + " of " + steps.length;
     live.textContent = count.textContent + ": " + steps[at].querySelector("[data-caption]").textContent;
     if (focusHotspot) steps[at].querySelector("[data-next]").focus();
+    reveal();
+  }
+
+  // Zoomed in, the picture is wider than its frame: bring this step's marker to the middle of it.
+  function reveal() {
+    if (zoom.getAttribute("aria-pressed") === "true") {
+      steps[at].querySelector("[data-next]").scrollIntoView({ block: "nearest", inline: "center" });
+    }
   }
 
   function advance(focusHotspot) { show(at === last ? 0 : at + 1, focusHotspot); }
@@ -32,6 +42,12 @@
   });
   back.addEventListener("click", function () { show(at - 1, false); });
   forward.addEventListener("click", function () { advance(false); });
+  zoom.addEventListener("click", function () {
+    var on = document.body.classList.toggle("zoomed");
+    zoom.setAttribute("aria-pressed", on ? "true" : "false");
+    zoom.textContent = on ? "Zoom out" : "Zoom in";
+    reveal();
+  });
   document.addEventListener("keydown", function (event) {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     if (event.key === "ArrowRight") show(at + 1, false);

@@ -2,13 +2,16 @@
 {# Until the planner has written a title, the heading is the first line of the prompt: the lines after it are
    the style, character and persona paragraphs the backend appends for the planner. #}
 {% set heading = doc.title if doc else plan.prompt.split("\n")[0][:48] %}
+{# The intro is the person's own request, the first paragraph; the appended paragraphs (and the transcript of
+   a recording) are all there, behind "What the planner was told". #}
+{% set told = plan.prompt.split("\n\n") %}
 {% block title %}{{ heading }} · Synaps Optic{% endblock %}
 {% block content %}
 <section>
   <div class="mb-3"><span class="kicker">Generated video · plan v{{ plan.version }}</span></div>
   <header class="vh">
     <h1 class="min-w-0 break-words">{{ heading }}</h1>
-    <p class="min-w-0 break-words">{{ plan.prompt }}</p>
+    <p class="min-w-0 break-words">{{ told[0] }}</p>
   </header>
   <div class="-mt-6 mb-8 flex flex-wrap items-center gap-2">
     <a href="/projects/{{ plan.project_id }}" class="btn btn-secondary btn-sm">Open project</a>
@@ -22,6 +25,16 @@
     <span class="ss-meta">Stills: {{ models.still }}, Video: {{ models.video }}</span>
     {% endif %}
   </div>
+  {# Under the header, not in it: the header's two columns are bottom-aligned, so opening it there would
+     push the heading down. #}
+  {% if told | length > 1 %}
+  <details class="-mt-4 mb-8" id="planner-told">
+    <summary class="caption cursor-pointer">What the planner was told</summary>
+    {% for part in told[1:] %}
+    <p class="caption mt-2 max-w-[720px] break-words">{{ part }}</p>
+    {% endfor %}
+  </details>
+  {% endif %}
   {% include "partials/gen_plan.html" %}
 </section>
 {# Full-size keyframe viewer. The grid shows 240 px thumbs; a click swaps the full still into this one

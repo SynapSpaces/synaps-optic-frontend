@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{# A refused or failed page request (backend dashboard.py `_http_exception_handler`): what a browser sees
+   instead of the JSON an API client or an htmx request gets. Context: request, status (the HTTP status),
+   detail (the backend's sentence, or whatever a route raised: printed escaped, never marked safe), back (a
+   path on this site: the page the request came from, else "/"), signed_in (a session cookie is present: the
+   app shell and a "Sign out" button, because a member locked out of a workspace has no other way out; signed
+   out it is the public top bar), open_access. #}
+{% set public_page = not signed_in %}
+{% set headings = {403: "You cannot open this", 404: "Page not found", 429: "Too many requests"} %}
+{% block title %}{{ status }} · Synaps Optic{% endblock %}
+{% block content %}
+<section class="mx-auto max-w-3xl">
+  <div class="mb-3"><span class="kicker">Error {{ status }}</span></div>
+  <header class="vh">
+    <h1>{{ headings.get(status, "Something went wrong" if status >= 500 else "That did not work") }}</h1>
+    <p class="min-w-0 break-words" role="alert">{{ detail }}</p>
+  </header>
+  <div class="-mt-6 flex flex-wrap items-center gap-2">
+    <a href="{{ back }}" class="btn btn-secondary btn-sm">Back</a>
+    {% if signed_in %}
+    <form method="post" action="/auth/logout"><button type="submit" class="btn btn-ghost btn-sm">Sign out</button></form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
