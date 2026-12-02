@@ -14,6 +14,10 @@
     {% if persona %}
     <span class="ss-meta">Presented by <a href="/m/marketing/items/{{ persona.id }}" class="hover:underline">{{ persona.title }}</a></span>
     {% endif %}
+    {# The models the plan's stills and clips are made with (backend gen_routes._plan_ctx: {still, video} names). #}
+    {% if models %}
+    <span class="ss-meta">Stills: {{ models.still }}, Video: {{ models.video }}</span>
+    {% endif %}
   </div>
   {% include "partials/gen_plan.html" %}
 </section>

@@ -153,6 +153,18 @@
         </select>
       </label>
       {% endif %}
+      {# Model choice: [(id, name, help)] from the backend's allowlist, default first; a model the lane cannot run
+         now is not in the list. One model is nothing to choose: no select, and the backend uses the default. #}
+      {% for kind, label, models in [("still", "Stills", gen_still_models), ("video", "Video", gen_video_models)] %}
+      {% if models and models|length > 1 %}
+      <label class="flex items-center gap-1.5">
+        {{ label }}
+        <select name="{{ kind }}_model" class="select select-sm w-auto">
+          {% for id, name, help in models %}<option value="{{ id }}"{% if loop.first %} selected{% endif %}>{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+      {% endif %}
+      {% endfor %}
       <input type="hidden" name="quality" value="draft">
       <button type="submit" class="ml-auto btn btn-primary btn-sm">Plan the video</button>
     </div>
@@ -163,6 +175,11 @@
     {% if gen_personas %}
     <p class="ss-caption text-fg-3">A persona is an approved presenter from Marketing. Its look is a description the planner follows, not a locked face.</p>
     {% endif %}
+    {% for models in [gen_still_models, gen_video_models] %}
+    {% if models and models|length > 1 %}
+    <p class="ss-caption text-fg-3">{% for id, name, help in models %}{{ help }}{% if not loop.last %} {% endif %}{% endfor %}</p>
+    {% endif %}
+    {% endfor %}
   </form>
 
   <!-- Action tiles -->
