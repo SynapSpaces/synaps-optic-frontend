@@ -16,9 +16,14 @@
   <div class="-mt-6 mb-8 flex flex-wrap items-center gap-2">
     <a href="/projects/{{ plan.project_id }}" class="btn btn-secondary btn-sm">Open project</a>
     <a href="/projects" class="btn btn-ghost btn-sm">All projects</a>
-    {# The persona the plan was started with (backend gen_routes._plan_ctx: {id, title} or None / missing). #}
+    {# The persona the plan was started with (backend gen_routes._plan_ctx: {id, title, face} or None / missing).
+       `face` (list item B2): "used" = the persona has a learned face and this plan's stills model draws with it;
+       "unused" = it has one and this plan's stills model cannot use it, which is said, not left to be noticed. #}
     {% if persona %}
-    <span class="ss-meta">Presented by <a href="/m/marketing/items/{{ persona.id }}" class="hover:underline">{{ persona.title }}</a></span>
+    <span class="ss-meta">Presented by <a href="/m/marketing/items/{{ persona.id }}" class="hover:underline">{{ persona.title }}</a>{% if persona.face == 'used' %}, with the learned face{% endif %}</span>
+    {% if persona.face == 'unused' %}
+    <span class="chip chip-warn" id="plan-face-unused">The learned face is not used: this plan's stills model is not Stable Diffusion XL</span>
+    {% endif %}
     {% endif %}
     {# The models the plan's stills and clips are made with (backend gen_routes._plan_ctx: {still, video} names). #}
     {% if models %}

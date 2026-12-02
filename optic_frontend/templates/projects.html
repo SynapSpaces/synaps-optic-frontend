@@ -173,7 +173,7 @@
     <p class="ss-caption text-fg-3">Styles and characters come from the Knowledge pages titled Styles and Characters, one "Name: description" per line.</p>
     {% endif %}
     {% if gen_personas %}
-    <p class="ss-caption text-fg-3">A persona is an approved presenter from Marketing. Its look is a description the planner follows, not a locked face.</p>
+    <p class="ss-caption text-fg-3">A persona is an approved presenter from Marketing. Its look is a description the planner follows, not a locked face. A persona with a learned face shows that face only when Stills is Stable Diffusion XL; FLUX.1 schnell cannot use it.</p>
     {% endif %}
     {% for models in [gen_still_models, gen_video_models] %}
     {% if models and models|length > 1 %}

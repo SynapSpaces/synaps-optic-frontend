@@ -1,0 +1,73 @@
+{# A persona's Face card (list item B2; backend dashboard.trigger_face / forget_face / face_card, which all answer
+   with this partial). 1 to `face_max_photos` photos of one person train a small model of that face on the cloud
+   GPU; a video with this persona made with the Stable Diffusion XL stills model then shows that face.
+   Context: `module`, `item`, `read_only`;
+     `face`      None, or the learned face {photos, at, bytes};
+     `face_job`  the newest training job's queue row {status, error} or None, with `face_job_offline` (its
+                 worker stopped beating) and `face_job_stuck` (for so long that asking again is allowed);
+     `kaggle_online` the cloud GPU lane is there to take a waiting job;
+     `face_help` the card's text, `face_cost` the credits one training takes, `face_note` the route's own line.
+   While a training waits or runs the card asks for itself every 5 s and is replaced whole: in those states it
+   holds no field, so nothing typed or chosen can be lost. A stuck job stops the poll and brings the form back.
+   A refusal (no permission ticked, a photo over a limit, the daily cap, the credits) is not swapped in by htmx:
+   its sentence is written into the note. The photos are personal data: the card says where they go and the
+   press needs the permission box, which the browser requires and the route checks again. #}
+{% set busy = face_job and face_job.status in ('queued', 'running') and not face_job_stuck %}
+<div id="persona-face" class="card p-4 grid gap-3"
+     {% if busy %}hx-get="/partials/m/{{ module }}/items/{{ item.id }}/face" hx-trigger="every 5s" hx-swap="outerHTML"{% endif %}>
+  <div class="flex items-center justify-between gap-2">
+    <div class="ss-meta">Face</div>
+    {% if busy or (face_job and face_job.status == 'running') %}
+    <span class="chip {{ 'chip-info' if face_job.status == 'running' else 'chip-warn' }}">{{ 'learning' if face_job.status == 'running' else 'queued' }}</span>
+    {% elif face %}
+    <span class="chip chip-ok">ready</span>
+    {% elif face_job and face_job.status == 'failed' %}
+    <span class="chip chip-err">failed</span>
+    {% endif %}
+  </div>
+  <p class="ss-meta">{{ face_help }}</p>
+
+  <div id="persona-face-status" role="status" class="grid gap-2">
+    {% if face_job and face_job.status == 'queued' %}
+    <p class="ss-body-sm">{% if kaggle_online %}Queued: the cloud GPU will start on it soon.{% else %}Queued until the studio is back online.{% endif %} You can leave this page.</p>
+    {% elif face_job and face_job.status == 'running' %}
+    <p class="ss-body-sm">{% if face_job_stuck %}The studio went offline while this face was being learned. Choose the photos and press the button again to start over; nothing is charged twice.{% elif face_job_offline %}The studio went offline while this face was being learned; it will go on when the studio is back.{% else %}Learning the face on the cloud GPU. This takes about 25 minutes; you can leave this page.{% endif %}</p>
+    {% elif face_job and face_job.status == 'failed' %}
+    <p class="rounded-input status-err px-3 py-2 text-xs break-words">{{ face_job.error or 'The face could not be learned.' }} Nothing was charged for it.</p>
+    {% endif %}
+    {% if face %}
+    <p class="ss-body-sm" id="persona-face-ready">This persona has a learned face, from {{ face.photos }} photo{{ '' if face.photos == 1 else 's' }}{% if face.at %} on {{ face.at[:10] }}{% endif %}. A video with this persona shows it when its stills are made with Stable Diffusion XL. The photos themselves were deleted when the training ended.</p>
+    {% endif %}
+  </div>
+
+  {% if not read_only and not busy %}
+  <form id="persona-face-form" class="grid gap-2" hx-post="/api/m/{{ module }}/items/{{ item.id }}/face" hx-encoding="multipart/form-data"
+        hx-target="#persona-face" hx-swap="outerHTML" hx-disabled-elt="#persona-face-learn"
+        hx-on::before-request="document.getElementById('persona-face-note').textContent = 'Sending the photos…'"
+        hx-on::response-error="var d; try { d = JSON.parse(event.detail.xhr.responseText).detail } catch (e) {} document.getElementById('persona-face-note').textContent = typeof d === 'string' ? d : 'The studio could not take this just now. Try again in a moment.'"
+        hx-on::send-error="document.getElementById('persona-face-note').textContent = 'The studio could not be reached. Check the connection and try again.'">
+    <label class="field" for="persona-face-photos">
+      <span class="field-label">Photos <span class="field-hint">· 1 to {{ face_max_photos }}, of one person</span></span>
+      <input type="file" id="persona-face-photos" name="photos" accept="image/png,image/jpeg" multiple required
+             class="block w-full text-xs text-fg-2">
+    </label>
+    <p class="ss-meta" id="persona-face-privacy">The photos are sent to the cloud GPU (a rented machine outside the studio) to learn the face, and are deleted when the training ends, whether it works or not. What is kept is the learned face, in this workspace only, until you press Forget this face. Use photos of a person only with that person's permission.</p>
+    <label class="flex items-start gap-2 ss-body-sm" for="persona-face-permission">
+      <input type="checkbox" id="persona-face-permission" name="permission" value="yes" required class="mt-0.5">
+      <span>I confirm that the person in these photos has agreed to their face being learned and used in videos made here.</span>
+    </label>
+    <div class="flex items-center gap-2 flex-wrap">
+      <button type="submit" id="persona-face-learn" class="btn btn-primary btn-sm">{{ 'Learn this face again' if face else 'Learn this face' }}</button>
+      <span class="ss-meta">{{ face_cost }} credits{% if face %}; replaces the face learned before{% endif %}</span>
+    </div>
+  </form>
+  {% endif %}
+  {% if face and not read_only and not busy %}
+  <form id="persona-face-forget" hx-post="/api/m/{{ module }}/items/{{ item.id }}/face/forget" hx-target="#persona-face" hx-swap="outerHTML"
+        hx-confirm="Forget this face? The learned face is deleted; videos already made keep their pictures."
+        hx-on::response-error="var d; try { d = JSON.parse(event.detail.xhr.responseText).detail } catch (e) {} document.getElementById('persona-face-note').textContent = typeof d === 'string' ? d : 'The studio could not take this just now. Try again in a moment.'">
+    <button type="submit" class="btn btn-secondary btn-sm">Forget this face</button>
+  </form>
+  {% endif %}
+  <p id="persona-face-note" class="ss-meta" role="status">{{ face_note or '' }}</p>
+</div>

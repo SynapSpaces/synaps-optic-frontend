@@ -91,7 +91,11 @@
    then says why it is in review). In the right column after Status a "Persona video" card (`id="persona-video"`): on an approved
    persona with a look, a form posting prompt, target_duration_s, aspect and the hidden `persona` (the item id)
    to /api/gen/plans; otherwise the note to describe the look or to approve first. A persona has no Agents
-   card: the marketing agents write posts and slides, which would replace the persona's fields. #}
+   card: the marketing agents write posts and slides, which would replace the persona's fields.
+   (list item B2): before the "Persona video" card, on every persona, the Face card (partials/persona_face.html,
+   which names its context: `face`, `face_job`, ...): reference photos, the permission box, "Learn this face",
+   the training's state and "Forget this face". With a learned face (`face`) the Persona video form also sends
+   `still_model=sdxl`, the stills model a face is used with, and says so. #}
 {% block title %}{{ item.title }} · {{ mod.label }} · Synaps Optic{% endblock %}
 {% block content %}
 {% set tone = {'review': 'chip-warn', 'approved': 'chip-ok', 'done': 'chip-ok', 'failed': 'chip-err'} %}
@@ -497,6 +501,10 @@
       </div>
       {% endif %}
 
+      {% if kind == 'persona' %}
+      {% include "partials/persona_face.html" %}
+      {% endif %}
+
       {% if kind == 'persona' and not read_only %}
       <div id="persona-video" class="card p-4 grid gap-3">
         <div class="ss-meta">Persona video</div>
@@ -507,6 +515,7 @@
         {% else %}
         <form method="post" action="/api/gen/plans" class="grid gap-2">
           <input type="hidden" name="persona" value="{{ item.id }}">
+          {% if face %}<input type="hidden" name="still_model" value="sdxl">{% endif %}
           <label class="field">
             <span class="field-label">What is the video about?</span>
             <textarea name="prompt" rows="3" required class="textarea"></textarea>
@@ -528,6 +537,9 @@
           <button type="submit" class="btn btn-primary btn-sm">New video with this persona</button>
         </form>
         <p class="ss-meta">Plans a narrated video presented by {{ item.title }}. You review the plan before anything renders.</p>
+        {% if face %}
+        <p class="ss-meta" id="persona-video-face">Its stills are made with Stable Diffusion XL, so the shots that show {{ item.title }} use the learned face.</p>
+        {% endif %}
         {% endif %}
       </div>
       {% endif %}
