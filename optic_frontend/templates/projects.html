@@ -142,12 +142,26 @@
         </select>
       </label>
       {% endif %}
+      {# Approved personas (Marketing items of the kind persona): the form sends the item id; the backend reads
+         the look, style, voice and bio from the item. A persona's look takes the place of a saved character. #}
+      {% if gen_personas %}
+      <label class="flex items-center gap-1.5">
+        Persona
+        <select name="persona" class="select select-sm w-auto">
+          <option value="" selected>None</option>
+          {% for id, name in gen_personas %}<option value="{{ id }}">{{ name }}</option>{% endfor %}
+        </select>
+      </label>
+      {% endif %}
       <input type="hidden" name="quality" value="draft">
       <button type="submit" class="ml-auto btn btn-primary btn-sm">Plan the video</button>
     </div>
     <p class="ss-caption text-fg-3">Writes a shot list with the studio model; you review it before anything renders, unless Auto is on.</p>
     {% if gen_styles or gen_characters %}
     <p class="ss-caption text-fg-3">Styles and characters come from the Knowledge pages titled Styles and Characters, one "Name: description" per line.</p>
+    {% endif %}
+    {% if gen_personas %}
+    <p class="ss-caption text-fg-3">A persona is an approved presenter from Marketing. Its look is a description the planner follows, not a locked face.</p>
     {% endif %}
   </form>
 

@@ -10,6 +10,10 @@
   <div class="-mt-6 mb-8 flex flex-wrap items-center gap-2">
     <a href="/projects/{{ plan.project_id }}" class="btn btn-secondary btn-sm">Open project</a>
     <a href="/projects" class="btn btn-ghost btn-sm">All projects</a>
+    {# The persona the plan was started with (backend gen_routes._plan_ctx: {id, title} or None / missing). #}
+    {% if persona %}
+    <span class="ss-meta">Presented by <a href="/m/marketing/items/{{ persona.id }}" class="hover:underline">{{ persona.title }}</a></span>
+    {% endif %}
   </div>
   {% include "partials/gen_plan.html" %}
 </section>

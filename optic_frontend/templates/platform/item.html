@@ -80,7 +80,16 @@
    "decided by <who> at <when>", the note when set and, when `ab_ready`, a secondary "Open a new test" form
    posting to /ab; ready without a test, "Two variants are ready." and the primary "Open a 48-hour test"
    form. Any `ab` (open or decided) adds a plain "A/B" chip to the header. Approving, replacing the
-   checklist and publishing confirm inline (base.html `.confirm`), never through window.confirm. #}
+   checklist and publishing confirm inline (base.html `.confirm`), never through window.confirm. Personas
+   (list item A4): a marketing item whose `kind` is persona carries a plain "persona" chip and, when it is not
+   read-only, a "Persona" card (`id="persona"`) above the edit form: a form posting look, voice, style, bio and
+   tone to /persona, filled from `persona` (the fields the backend read from the body; None or missing on any
+   other item), the voice a select of `persona_voices` ([(code, label)]) with "Default voice" first, the text
+   limits from `persona_max`. The card says that a persona is fictional and that the look is a description, not
+   a locked face. In the right column after Status a "Persona video" card (`id="persona-video"`): on an approved
+   persona with a look, a form posting prompt, target_duration_s, aspect and the hidden `persona` (the item id)
+   to /api/gen/plans; otherwise the note to describe the look or to approve first. A persona has no Agents
+   card: the marketing agents write posts and slides, which would replace the persona's fields. #}
 {% block title %}{{ item.title }} · {{ mod.label }} · Synaps Optic{% endblock %}
 {% block content %}
 {% set tone = {'review': 'chip-warn', 'approved': 'chip-ok', 'done': 'chip-ok', 'failed': 'chip-err'} %}
@@ -129,7 +138,7 @@
       {% if is_pr %}<span class="chip">pr</span>{% endif %}
       {% if is_repo %}<span class="chip">repo</span>{% endif %}
       {% if is_issue %}<span class="chip">issue</span>{% endif %}
-      {% if kind in ('post', 'deck', 'mockup') %}<span class="chip">{{ kind }}</span>{% endif %}
+      {% if kind in ('post', 'deck', 'mockup', 'persona') %}<span class="chip">{{ kind }}</span>{% endif %}
       {% if priority and priority != 'normal' %}<span class="chip {{ priority_tone.get(priority, '') }}">{{ priority }}</span>{% endif %}
       {% for label in labels or [] %}<a href="/m/{{ module }}/board?label={{ label }}" class="chip hover:underline">{{ label }}</a>{% endfor %}
       {% if work %}<span class="chip">branch</span>{% endif %}
@@ -290,6 +299,46 @@
         <div class="md">{{ body_html|safe }}</div>
       </div>
       {% endif %}
+      {% if kind == 'persona' %}
+      {% set p = persona or {} %}
+      {% set pmax = persona_max or {} %}
+      <form id="persona" method="post" action="/api/m/{{ module }}/items/{{ item.id }}/persona" class="card p-4 grid gap-3">
+        <div class="ss-body-strong">Persona</div>
+        <p class="ss-body-sm">A persona is a fictional presenter. The title above is its name. Do not describe a real person, and do not use a real person's name.</p>
+        <label class="field">
+          <span class="field-label">Look <span class="field-hint">· who appears on screen, in words</span></span>
+          <textarea name="look" rows="3" maxlength="{{ pmax.look or 400 }}" class="textarea" placeholder="A woman in her thirties with short silver hair, round glasses and a yellow raincoat">{{ p.look or '' }}</textarea>
+        </label>
+        <p class="ss-meta">The look is a description the planner follows when it writes each shot. It is not a locked face: the presenter can look different from shot to shot and from one video to the next.</p>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label class="field">
+            <span class="field-label">Voice</span>
+            <select name="voice" class="select">
+              <option value="">Default voice</option>
+              {% for code, label in persona_voices or [] %}
+              <option value="{{ code }}"{% if code == p.voice %} selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label class="field">
+            <span class="field-label">Tone of voice <span class="field-hint">· optional</span></span>
+            <input name="tone" value="{{ p.tone or '' }}" maxlength="{{ pmax.tone or 200 }}" class="input" autocomplete="off" placeholder="Warm, plain, a little dry">
+          </label>
+        </div>
+        <p class="ss-meta">The voice is the studio's built-in voice for that language, and the planner is asked to write the narration in that language. A voice cloned from a recording is set on the video's plan, before you approve it.</p>
+        <label class="field">
+          <span class="field-label">Visual style <span class="field-hint">· optional</span></span>
+          <input name="style" value="{{ p.style or '' }}" maxlength="{{ pmax.style or 400 }}" class="input" autocomplete="off" placeholder="Soft watercolour, muted colours">
+        </label>
+        <label class="field">
+          <span class="field-label">Bio <span class="field-hint">· optional</span></span>
+          <textarea name="bio" rows="2" maxlength="{{ pmax.bio or 400 }}" class="textarea" placeholder="Explains home repairs to first-time owners.">{{ p.bio or '' }}</textarea>
+        </label>
+        <div class="flex items-center justify-end">
+          <button type="submit" class="btn btn-primary btn-sm">Save persona</button>
+        </div>
+      </form>
+      {% endif %}
       <form method="post" action="/api/m/{{ module }}/items/{{ item.id }}/edit" class="card p-4 grid gap-3">
         <div class="ss-body-strong">Edit</div>
         <input type="hidden" name="tracking" value="1">
@@ -441,6 +490,41 @@
       </div>
       {% endif %}
 
+      {% if kind == 'persona' and not read_only %}
+      <div id="persona-video" class="card p-4 grid gap-3">
+        <div class="ss-meta">Persona video</div>
+        {% if not (persona and persona.look) %}
+        <p class="ss-meta">Describe the look and save the persona first.</p>
+        {% elif item.status != 'approved' %}
+        <p class="ss-meta">Approve the persona first; only an approved persona can present a video.</p>
+        {% else %}
+        <form method="post" action="/api/gen/plans" class="grid gap-2">
+          <input type="hidden" name="persona" value="{{ item.id }}">
+          <label class="field">
+            <span class="field-label">What is the video about?</span>
+            <textarea name="prompt" rows="3" required class="textarea"></textarea>
+          </label>
+          <div class="grid gap-2 grid-cols-2">
+            <label class="field">
+              <span class="field-label">Length <span class="field-hint">· seconds</span></span>
+              <input type="number" name="target_duration_s" min="5" max="180" step="1" value="30" class="input input-sm">
+            </label>
+            <label class="field">
+              <span class="field-label">Aspect</span>
+              <select name="aspect" class="select select-sm">
+                <option value="9:16" selected>9:16</option>
+                <option value="16:9">16:9</option>
+                <option value="1:1">1:1</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">New video with this persona</button>
+        </form>
+        <p class="ss-meta">Plans a narrated video presented by {{ item.title }}. You review the plan before anything renders.</p>
+        {% endif %}
+      </div>
+      {% endif %}
+
       {% if kind == 'mockup' and not read_only %}
       <div class="card p-4 grid gap-3">
         <div class="ss-meta">Publish</div>
@@ -570,6 +654,7 @@
       </div>
       {% endif %}
 
+      {% if kind != 'persona' %}
       <div class="card p-4 grid gap-3">
         <div class="ss-meta">Agents</div>
         {% if not agents %}<p class="ss-body-sm">No agents for this module.</p>{% endif %}
@@ -586,6 +671,7 @@
         {% endfor %}
         <p class="ss-meta">An agent writes its draft into a run; nothing changes until you use it.</p>
       </div>
+      {% endif %}
     </div>
   </div>
 </section>
