@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {# One interactive demo, for its owner (backend demo_routes.py `demo_page`). Context: request, demo ({id,
    title, steps [{id, caption, x, y}], share_token}), share_url (the full /d/<token> link, None while
-   private), title_max, caption_max, is_owner. Every form is a plain post that comes back to this page.
+   private), title_max, caption_max, is_owner, can_share (false while sign-in is off: no "Create share link",
+   a line saying why; a link made before is still shown and can be revoked; missing means true). Every form
+   is a plain post that comes back to this page.
    One black button: "Create share link" while private; once shared the link is shown and "Revoke" sits
    behind the inline confirm. Step images come from /demos/<id>/steps/<step id>.jpg (session only); the dot
    on a thumbnail marks the place the viewer will press. Title and captions are the user's text: printed
@@ -50,12 +52,15 @@
           </form>
         </details>
       </div>
+      {% elif can_share is defined and not can_share %}
+      <p class="ss-body-sm">Sharing is off while sign-in is off. Everyone who opens this site is in the same workspace, so no new public link can be made here.</p>
       {% else %}
       <p class="ss-body-sm">Only members of this workspace can see this demo. A share link lets anyone who has it step through the title, the captions and the step images, and nothing else.</p>
       <form method="post" action="/api/demos/{{ demo.id }}/share">
         <button type="submit" class="btn btn-primary btn-sm">Create share link</button>
       </form>
       {% endif %}
+      <p class="ss-meta">A demo keeps its own copies of the frames. Removing the clip from the timeline does not remove the demo or its link; deleting the project does.</p>
     </div>
   </div>
 

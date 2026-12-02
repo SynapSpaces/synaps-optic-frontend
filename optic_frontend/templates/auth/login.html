@@ -45,6 +45,12 @@
     </div>
     {% endif %}
 
+    {% if error == "invite" %}
+    <div class="mb-4 rounded-input status-err text-sm px-3 py-2 text-center">
+        That invite can no longer be used. Ask the person who invited you for a new one.
+    </div>
+    {% endif %}
+
     <h1 class="ss-title text-center mb-1">Sign in</h1>
     <p class="ss-body text-center mb-6">We'll email you a magic link. No password.</p>
 

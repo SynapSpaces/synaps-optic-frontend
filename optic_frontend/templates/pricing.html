@@ -4,7 +4,8 @@
 {# The three plans (backend tiers.py). Context: plans [{slug, label, price, storage_gb, tagline, adds [feature
    labels this plan adds to the one below], count (features included), checkout_url}], total (all features),
    current_plan (slug, or none when signed out), need_label / need_plan (the feature a gated request was sent
-   here for), credits_out (the request was refused for the month's credits), manage_billing (the workspace
+   here for), credits_out (the request was refused for the month's credits), checkout_open (a second
+   Checkout was refused while the first can still be paid), manage_billing (the workspace
    has a Stripe customer: link to the billing portal). Public page. #}
 {% block content %}
 <section class="mx-auto max-w-wide">
@@ -22,6 +23,11 @@
   {% if credits_out %}
   <div class="mt-6 rounded-widget status-warn px-4 py-3 text-sm" role="status">
     This month's credits are used up. They reset on the first of the month; a larger plan includes more.
+  </div>
+  {% endif %}
+  {% if checkout_open %}
+  <div class="mt-6 rounded-widget status-warn px-4 py-3 text-sm" role="status">
+    A checkout for this workspace was opened in the last half hour. Finish it in that tab, or try again once it has expired.
   </div>
   {% endif %}
   {% if manage_billing %}

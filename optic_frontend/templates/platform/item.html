@@ -86,7 +86,8 @@
    tone to /persona, filled from `persona` (the fields the backend read from the body; None or missing on any
    other item), the voice a select of `persona_voices` ([(code, label)]) with "Default voice" first, the text
    limits from `persona_max`. The card says that a persona is fictional and that the look is a description, not
-   a locked face. In the right column after Status a "Persona video" card (`id="persona-video"`): on an approved
+   a locked face, and on an approved persona that a change to its fields or name sends it back to review (the
+   backend does that on save). In the right column after Status a "Persona video" card (`id="persona-video"`): on an approved
    persona with a look, a form posting prompt, target_duration_s, aspect and the hidden `persona` (the item id)
    to /api/gen/plans; otherwise the note to describe the look or to approve first. A persona has no Agents
    card: the marketing agents write posts and slides, which would replace the persona's fields. #}
@@ -305,6 +306,9 @@
       <form id="persona" method="post" action="/api/m/{{ module }}/items/{{ item.id }}/persona" class="card p-4 grid gap-3">
         <div class="ss-body-strong">Persona</div>
         <p class="ss-body-sm">A persona is a fictional presenter. The title above is its name. Do not describe a real person, and do not use a real person's name.</p>
+        {% if item.status == 'approved' %}
+        <p class="ss-meta" id="persona-approved-note">This persona is approved. If you change its fields or its name, it goes back to review and must be approved again before it presents a video.</p>
+        {% endif %}
         <label class="field">
           <span class="field-label">Look <span class="field-hint">· who appears on screen, in words</span></span>
           <textarea name="look" rows="3" maxlength="{{ pmax.look or 400 }}" class="textarea" placeholder="A woman in her thirties with short silver hair, round glasses and a yellow raincoat">{{ p.look or '' }}</textarea>
