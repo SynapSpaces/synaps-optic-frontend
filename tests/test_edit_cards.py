@@ -18,7 +18,7 @@ CHOICES = [("light", "Light from", {"left": "Left", "right": "Right", "behind": 
 
 
 # what a restyle can keep from the clip (gen_contract.RESTYLE_CONTROLS): value -> label, the first chosen at first
-CONTROLS = {"canny": "Outlines: the edges of everything in the picture", "depth": "Shapes: how near and how far things are"}
+CONTROLS = {"canny": "Outlines (edges)", "depth": "Shapes (near and far)"}
 
 
 @pytest.fixture
