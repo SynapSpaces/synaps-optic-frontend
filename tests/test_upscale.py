@@ -107,7 +107,7 @@ def test_the_poll_replaces_the_status_regions_only_so_what_is_typed_in_the_card_
     poll = html.split('id="ai-tools-poll"')[1].split(">")[0]
     assert 'hx-get="/partials/clips/c1/ai_tools"' in poll and 'hx-trigger="every 3s"' in poll and 'hx-swap="none"' in poll
     regions = poll.split('hx-select-oob="')[1].split('"')[0].split(",")
-    assert regions[0] == "#ai-tools-poll" and len(regions) == 13            # the poller replaces itself: it stops when idle
+    assert regions[0] == "#ai-tools-poll" and len(regions) == 15            # the poller replaces itself: it stops when idle
     for region in regions:
         assert html.count(f'id="{region[1:]}"') == 1, region
     walk = _Ancestors()

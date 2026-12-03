@@ -17,6 +17,10 @@ CHOICES = [("light", "Light from", {"left": "Left", "right": "Right", "behind": 
            ("warmth", "Colour of the light", {"cool": "Cool", "neutral": "Neutral", "warm": "Warm"}, "neutral")]
 
 
+# what a restyle can keep from the clip (gen_contract.RESTYLE_CONTROLS): value -> label, the first chosen at first
+CONTROLS = {"canny": "Outlines: the edges of everything in the picture", "depth": "Shapes: how near and how far things are"}
+
+
 @pytest.fixture
 def tools(jinja_env):
     tpl = jinja_env.get_template("partials/ai_tools.html")
@@ -26,7 +30,8 @@ def tools(jinja_env):
                "project_id": "p1", "transcript": None, "animation": None, "active_animations": 0, "has_srt": False,
                "selected_asset_analyzed": False, "gpu_online": True, "upscale": None, "kaggle_online": True,
                "upscale_help": "Twice the size.", "inpaint": None, "sketch": None, "relight": None,
-               "relight_help": "The first frame under a new light.", "relight_choices": CHOICES, **HELP}
+               "relight_help": "The first frame under a new light.", "relight_choices": CHOICES,
+               "restyle": None, "restyle_help": "This whole clip redrawn in a new look.", "restyle_controls": CONTROLS, **HELP}
         return tpl.render(**{**ctx, **over})
     return _render
 
@@ -36,7 +41,11 @@ def _inpaint(html: str) -> str:
 
 
 def _relight(html: str) -> str:
-    return html.split("Relight <span")[1].split("Upscale <span")[0]
+    return html.split("Relight <span")[1].split("Restyle <span")[0]
+
+
+def _restyle(html: str) -> str:
+    return html.split("Restyle <span")[1].split("Upscale <span")[0]
 
 
 def _sketch(html: str) -> str:
@@ -112,7 +121,8 @@ def test_the_sketch_card_takes_a_drawing_or_none_and_a_prompt(tools):
     assert 'id="sketch-note"' in card and "disabled" not in card
 
 
-@pytest.mark.parametrize("name, card", [("inpaint", _inpaint), ("sketch", _sketch), ("relight", _relight)])
+@pytest.mark.parametrize("name, card", [("inpaint", _inpaint), ("sketch", _sketch), ("relight", _relight),
+                                        ("restyle", _restyle)])
 def test_queued_running_failed_and_done_read_like_the_upscale_card(tools, name, card):
     job = {"status": "queued", "error": None, "kind": f"{name}_still"}
     on = tools(**{name: job})
@@ -131,7 +141,7 @@ def test_queued_running_failed_and_done_read_like_the_upscale_card(tools, name, 
     done = card(tools(**{name: {"status": "done", "error": None}}))
     assert "chip-ok" in done and "in Uploads" in done and 'href="/projects/p1?clip=c1&amp;panel=media"' in done
     # one card's job says nothing in the others
-    for other in (_inpaint, _sketch, _relight):
+    for other in (_inpaint, _sketch, _relight, _restyle):
         assert other is card or ("Queued" not in other(on) and "disabled" not in other(on))
     assert "Queued" not in on.split("Upscale <span")[1]
     note = card(tools(**{f"{name}_note": "An inpaint of this clip is already waiting."}))
@@ -194,7 +204,7 @@ def test_a_refusal_without_a_sentence_of_its_own_still_leaves_one_in_the_cards_n
     handler can read, and the note stayed empty (review, 2026-12-02)."""
     html = tools()
     for name, card in (("inpaint", _inpaint(html)), ("sketch", _sketch(html)), ("relight", _relight(html)),
-                       ("upscale", html.split("Upscale <span")[1])):
+                       ("restyle", _restyle(html)), ("upscale", html.split("Upscale <span")[1])):
         form = card.split(f'hx-post="/api/clips/c1/{name}"')[1].split(">")[0]
         assert f"getElementById('{name}-note').textContent = ''" in form.split("hx-on::response-error")[0]
         error = form.split('hx-on::response-error="')[1].split('"')[0]
@@ -255,3 +265,44 @@ def test_the_poll_follows_a_relight_and_leaves_its_choices_alone(tools):
     for kept in ("relight-light", "relight-strength", "relight-warmth", "relight-note"):
         assert inside[kept][0] == "ai-tools-card" and not regions & set(inside[kept]), kept
     assert inside["relight-submit"][-1] == "ai-relight-actions"
+
+
+# ----------------------------------------------------------------------------- restyle (list item B6)
+def test_the_restyle_card_takes_the_look_in_words_and_one_of_two_things_to_keep(tools):
+    card = _restyle(tools())
+    assert 'hx-post="/api/clips/c1/restyle"' in card and "This whole clip redrawn in a new look." in card
+    assert 'hx-encoding' not in card and 'type="file"' not in card            # words and a choice: nothing is uploaded
+    prompt = card.split('id="restyle-prompt"')[1].split(">")[0]
+    assert 'name="prompt"' in prompt and 'maxlength="300"' in prompt and "required" in prompt
+    seen = _Selects()
+    seen.feed(card)
+    assert list(seen.selects) == ["control"] and seen.selects["control"]["id"] == "restyle-control"
+    assert {"restyle-prompt", "restyle-control"} <= seen.labelled
+    assert [(v, text) for v, _, text in seen.selects["control"]["options"]] == list(CONTROLS.items())
+    assert [v for v, selected, _ in seen.selects["control"]["options"] if selected] == ["canny"]
+    assert 'id="restyle-submit"' in card and 'id="restyle-note"' in card and "disabled" not in card
+    assert ">\n                        Restyle\n" in card and 'hx-trigger="every 3s"' not in tools()
+    # a page that was rendered without the choices (an older backend) still renders
+    assert "<option" not in _restyle(tools(restyle_controls=None))
+
+
+def test_the_poll_follows_a_restyle_and_leaves_what_was_typed_alone(tools):
+    html = tools(restyle={"status": "running", "error": None})
+    poll = html.split('id="ai-tools-poll"')[1].split(">")[0]
+    regions = {r[1:] for r in poll.split('hx-select-oob="')[1].split('"')[0].split(",")}
+    assert 'hx-trigger="every 3s"' in poll and {"ai-restyle-status", "ai-restyle-actions"} <= regions
+    for region in regions:
+        assert html.count(f'id="{region}"') == 1, region
+    walk = _Ancestors()
+    walk.feed(html)
+    assert walk.stack == []
+    inside = {name: ids for name, ids in walk.seen if name}
+    for kept in ("restyle-prompt", "restyle-control", "restyle-note"):
+        assert inside[kept][0] == "ai-tools-card" and not regions & set(inside[kept]), kept
+    assert inside["restyle-submit"][-1] == "ai-restyle-actions"
+
+
+def test_the_recast_page_says_where_a_clip_of_ones_own_is_restyled():
+    page = (TEMPLATES_DIR / "recast" / "index.html").read_text(encoding="utf-8")
+    line = next(ln for ln in page.splitlines() if "Restyle" in ln)
+    assert 'href="/projects"' in line and "AI tools" in line
