@@ -55,7 +55,10 @@ def test_while_a_training_waits_or_runs_the_card_polls_itself_and_holds_no_form(
         head = card.split(">")[0]
         assert 'hx-get="/partials/m/marketing/items/it1/face"' in head and 'hx-trigger="every 5s"' in head and 'hx-swap="outerHTML"' in head
         assert words in card and f">{chip}</span>" in card and "You can leave this page" in card.replace("you can", "You can")
-        assert "<form" not in card and 'type="file"' not in card
+        # nothing to type or choose; a training that only waits can be withdrawn, one that runs cannot
+        assert 'type="file"' not in card and "<input" not in card
+        assert card.count("<form") == (job["status"] == "queued") and ("Cancel and delete the photos" in card) == (job["status"] == "queued")
+    assert "<form" not in _card(jinja_env, face_job={"status": "queued"}, read_only=True)
     card = _card(jinja_env, face_job={"status": "running"}, face_job_offline=True)
     assert "went offline while this face was being learned; it will go on" in card and "hx-get" in card.split(">")[0]
     # the worker has been silent for too long: the poll stops and the form is back, so the person can start over

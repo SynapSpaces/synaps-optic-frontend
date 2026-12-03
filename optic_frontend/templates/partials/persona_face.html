@@ -69,5 +69,13 @@
     <button type="submit" class="btn btn-secondary btn-sm">Forget this face</button>
   </form>
   {% endif %}
+  {% if face_job and face_job.status == 'queued' and not read_only %}
+  {# a training that waits can be withdrawn: the route fails the row, which deletes its photos and returns the credits #}
+  <form id="persona-face-cancel" hx-post="/api/m/{{ module }}/items/{{ item.id }}/face/forget" hx-target="#persona-face" hx-swap="outerHTML"
+        hx-confirm="Cancel this training? Its photos are deleted and nothing is charged."
+        hx-on::response-error="var d; try { d = JSON.parse(event.detail.xhr.responseText).detail } catch (e) {} document.getElementById('persona-face-note').textContent = typeof d === 'string' ? d : 'The studio could not take this just now. Try again in a moment.'">
+    <button type="submit" class="btn btn-secondary btn-sm">Cancel and delete the photos</button>
+  </form>
+  {% endif %}
   <p id="persona-face-note" class="ss-meta" role="status">{{ face_note or '' }}</p>
 </div>
