@@ -78,6 +78,16 @@ def test_a_failed_training_shows_its_reason_and_that_nothing_was_charged(jinja_e
     assert ">ready</span>" in card and "did not get to this in time. Nothing was charged" in card and 'id="persona-face-ready"' in card
 
 
+def test_a_cancelled_training_reads_as_cancelled_not_as_a_failure(jinja_env):
+    card = _card(jinja_env, face_job={"status": "cancelled", "error": "Cancelled before it started."})
+    assert '<span class="chip">cancelled</span>' in card and "chip-err" not in card and "status-err" not in card
+    assert "The training was cancelled before it started. Its photos were deleted and nothing was charged." in card
+    assert '<form id="persona-face-form"' in card and "hx-get" not in card.split(">")[0] and "Cancel and delete" not in card
+    # a face learned before stays ready, with the cancel said under it
+    card = _card(jinja_env, face=FACE, face_job={"status": "cancelled", "error": "Cancelled before it started."})
+    assert ">ready</span>" in card and 'id="persona-face-cancelled"' in card and 'id="persona-face-ready"' in card
+
+
 def test_a_learned_face_is_ready_can_be_forgotten_and_says_which_stills_model_uses_it(jinja_env):
     card = _card(jinja_env, face=FACE, face_job={"status": "done"})
     ready = card.split('id="persona-face-ready"')[1].split("</p>")[0]

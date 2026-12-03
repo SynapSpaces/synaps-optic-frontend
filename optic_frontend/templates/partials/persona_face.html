@@ -3,7 +3,8 @@
    GPU; a video with this persona made with the Stable Diffusion XL stills model then shows that face.
    Context: `module`, `item`, `read_only`;
      `face`      None, or the learned face {photos, at, bytes};
-     `face_job`  the newest training job's queue row {status, error} or None, with `face_job_offline` (its
+     `face_job`  the newest training job's queue row {status, error} or None (status `cancelled`: the person
+                 withdrew it while it waited), with `face_job_offline` (its
                  worker stopped beating) and `face_job_stuck` (for so long that asking again is allowed);
      `kaggle_online` the cloud GPU lane is there to take a waiting job;
      `face_help` the card's text, `face_cost` the credits one training takes, `face_note` the route's own line.
@@ -23,6 +24,8 @@
     <span class="chip chip-ok">ready</span>
     {% elif face_job and face_job.status == 'failed' %}
     <span class="chip chip-err">failed</span>
+    {% elif face_job and face_job.status == 'cancelled' %}
+    <span class="chip">cancelled</span>
     {% endif %}
   </div>
   <p class="ss-meta">{{ face_help }}</p>
@@ -34,6 +37,8 @@
     <p class="ss-body-sm">{% if face_job_stuck %}The studio went offline while this face was being learned. Choose the photos and press the button again to start over; nothing is charged twice.{% elif face_job_offline %}The studio went offline while this face was being learned; it will go on when the studio is back.{% else %}Learning the face on the cloud GPU. This takes about 25 minutes; you can leave this page.{% endif %}</p>
     {% elif face_job and face_job.status == 'failed' %}
     <p class="rounded-input status-err px-3 py-2 text-xs break-words">{{ face_job.error or 'The face could not be learned.' }} Nothing was charged for it.</p>
+    {% elif face_job and face_job.status == 'cancelled' %}
+    <p class="ss-body-sm" id="persona-face-cancelled">The training was cancelled before it started. Its photos were deleted and nothing was charged.</p>
     {% endif %}
     {% if face %}
     <p class="ss-body-sm" id="persona-face-ready">This persona has a learned face, from {{ face.photos }} photo{{ '' if face.photos == 1 else 's' }}{% if face.at %} on {{ face.at[:10] }}{% endif %}. A video with this persona shows it when its stills are made with Stable Diffusion XL. The photos themselves were deleted when the training ended.</p>
